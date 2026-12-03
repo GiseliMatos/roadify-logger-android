@@ -152,7 +152,7 @@ fun SummaryScreen(
                 Scaffold(
                     topBar = {
                         TopAppBar(
-                            title = { Text(estadoUi.summary!!.nomeArquivoColeta) },
+                            title = { Text(estadoUi.summary!!.nomeArquivoColeta.removeSuffix("_acc.csv")) },
                             navigationIcon = {
                                 IconButton(onClick = { isFullScreenMapOpen = false }) {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.action_back))
@@ -208,7 +208,7 @@ private fun ConteudoResumo(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = resumo.nomeArquivoColeta,
+                        text = resumo.nomeArquivoColeta.removeSuffix("_acc.csv"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
