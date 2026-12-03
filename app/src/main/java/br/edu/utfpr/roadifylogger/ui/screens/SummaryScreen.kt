@@ -174,10 +174,10 @@ fun SummaryScreen(
 
     if (exibindoDialogoRenomear) {
         RenameSessionDialog(
-            initialName = estadoUi.summary?.nomeArquivoColeta ?: "",
+            initialName = estadoUi.summary?.nomeArquivoColeta?.removeSuffix("_acc.csv") ?: "",
             onDismissRequest = { exibindoDialogoRenomear = false },
-            onConfirm = { novoNome ->
-                viewModel.rename(novoNome)
+            onConfirm = { novoNomeBase ->
+                viewModel.rename(novoNomeBase)
             }
         )
     }

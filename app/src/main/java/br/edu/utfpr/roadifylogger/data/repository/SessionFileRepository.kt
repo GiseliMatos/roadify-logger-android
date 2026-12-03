@@ -165,33 +165,64 @@ class SessionFileRepository(
 
     suspend fun renameSession(databaseId: Long, newName: String) = withContext(Dispatchers.IO) {
         val coleta = coletaDao.buscarPorId(databaseId) ?: return@withContext
-
-        val nomeSanitizado = sanitizarNomeArquivo(newName)
         val pastaColeta = File(coleta.caminhoPastaGravacao)
-        val arquivoAntigo = File(pastaColeta, coleta.nomeArquivoColeta)
-        val arquivoNovo = File(pastaColeta, nomeSanitizado)
+        if (!pastaColeta.exists() || !pastaColeta.isDirectory) return@withContext
 
-        if (arquivoAntigo.name == arquivoNovo.name) return@withContext
+        val nomeBaseSanitizado = sanitizarNomeBase(newName)
 
-        if (arquivoNovo.exists()) {
-            throw IllegalArgumentException(context.getString(R.string.error_file_exists))
-        }
+        val suffixes = listOf(
+            "_acc.csv",
+            "_gyro.csv",
+            "_mag.csv",
+            "_baro.csv",
+            "_gps.csv",
+            "_bat_level.csv",
+            "_bat_temp.csv",
+            "audio.m4a",
+            "video.mp4"
+        )
 
-        if (arquivoAntigo.exists()) {
-            val renomeadoComSucesso = arquivoAntigo.renameTo(arquivoNovo)
-            if (!renomeadoComSucesso) {
-                throw IllegalStateException(context.getString(R.string.error_rename_failed))
+        val plano = (pastaColeta.listFiles() ?: emptyArray())
+            .filter { it.isFile }
+            .mapNotNull { file ->
+                val suffix = suffixes.firstOrNull { file.name.endsWith(it, ignoreCase = true) }
+                    ?: return@mapNotNull null
+                file to File(pastaColeta, "$nomeBaseSanitizado$suffix")
             }
-        }
+            .filter { (antigo, novo) -> antigo.name != novo.name }
 
-        coletaDao.atualizar(coleta.copy(nomeArquivoColeta = nomeSanitizado))
+        val conflito = plano.any { (antigo, novo) ->
+            novo.exists() && !antigo.name.equals(novo.name, ignoreCase = true)
+        } || plano.distinctBy { it.second.name.lowercase() }.size != plano.size
+
+        require(!conflito) { context.getString(R.string.error_file_exists) }
+
+        val renomeados = mutableListOf<Pair<File, File>>()
+        try {
+            plano.forEach { (antigo, novo) ->
+                check(antigo.renameTo(novo)) { context.getString(R.string.error_rename_failed) }
+                renomeados += antigo to novo
+            }
+            coletaDao.atualizar(coleta.copy(nomeArquivoColeta = "${nomeBaseSanitizado}_acc.csv"))
+        } catch (e: Exception) {
+            renomeados.asReversed().forEach { (antigo, novo) -> novo.renameTo(antigo) }
+            throw e
+        }
     }
 
-    private fun sanitizarNomeArquivo(nomeBruto: String): String {
+    private fun sanitizarNomeBase(nomeBruto: String): String {
         var limpo = nomeBruto.trim()
 
-        if (limpo.endsWith(".csv", ignoreCase = true)) {
-            limpo = limpo.dropLast(4)
+        val knownExtensions = listOf(
+            "_acc.csv", "_gyro.csv", "_mag.csv", "_baro.csv",
+            "_gps.csv", "_bat_level.csv", "_bat_temp.csv",
+            ".csv", ".m4a", ".mp4", "_acc"
+        )
+        for (ext in knownExtensions) {
+            if (limpo.endsWith(ext, ignoreCase = true)) {
+                limpo = limpo.dropLast(ext.length)
+                break
+            }
         }
 
         limpo = limpo.replace(Regex("[\\\\/:*?\"<>|\\x00-\\x1F]"), "_")
@@ -204,7 +235,7 @@ class SessionFileRepository(
             limpo = limpo.take(100).trimEnd()
         }
 
-        return "$limpo.csv"
+        return limpo
     }
 
     fun parseRouteCoordinates(sessionDir: File, sampleRate: Int = 5): List<Pair<Double, Double>> {
@@ -212,7 +243,7 @@ class SessionFileRepository(
         if (!sessionDir.exists() || !sessionDir.isDirectory) return trajeto
 
         val gpsFile = sessionDir.listFiles()?.find {
-            it.name.endsWith("_gps.csv", ignoreCase = true) || it.name.contains("gps", ignoreCase = true)
+            it.name.endsWith("_gps.csv", ignoreCase = true)
         } ?: return trajeto
 
         try {
