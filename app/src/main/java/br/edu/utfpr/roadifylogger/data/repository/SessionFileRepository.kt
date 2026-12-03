@@ -386,6 +386,28 @@ class SessionFileRepository(
             MediaStore.VOLUME_EXTERNAL_PRIMARY
         )
 
+        val nomesAtuais = files.map { it.name }.toSet()
+        val pastaExportada =
+            "${Environment.DIRECTORY_DOWNLOADS}/RoadifyLogger/${sourceFolder.name}/"
+
+        resolver.query(
+            collection,
+            arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME),
+            "${MediaStore.MediaColumns.RELATIVE_PATH} = ?",
+            arrayOf(pastaExportada),
+            null
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                if (cursor.getString(1) !in nomesAtuais) {
+                    resolver.delete(
+                        ContentUris.withAppendedId(collection, cursor.getLong(0)),
+                        null,
+                        null
+                    )
+                }
+            }
+        }
+
         files.forEach { file ->
             val subfolder = file.parentFile!!
                 .relativeTo(sourceFolder)
