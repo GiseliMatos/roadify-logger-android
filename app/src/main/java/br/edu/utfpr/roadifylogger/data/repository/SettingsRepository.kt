@@ -38,6 +38,8 @@ class SettingsRepository(database: DatabaseInstance.AppDatabase) {
         protecaoMidiaAtiva = true,
         limiteTemperaturaMidiaC = 45f,
         limiteBateriaMidiaPercentual = 15,
+        foto = false,
+        intervaloFotoSegundos = 30,
     )
 
     private val _configuration = MutableStateFlow(defaultConfig)

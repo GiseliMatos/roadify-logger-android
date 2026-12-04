@@ -44,11 +44,14 @@ class ConfiguracoesViewModel(
                             },
                         taxaGpsMs = config.taxaGpsMs,
                         taxaSensoresHz = config.taxaSensoresHz,
+                        intervaloFotoSegundos = config.intervaloFotoSegundos.toString(),
                         dataCriacao = config.dataCriacao,
                         acelerometro = config.acelerometro,
                         giroscopio = config.giroscopio,
                         gps = config.gps,
                         camera = config.camera,
+                        foto = config.foto,
+                        fotoAutomaticaAtiva = config.fotoAutomaticaAtiva,
                         microfone = config.microfone,
                         temperaturaBateria = config.temperaturaBateria,
                         nivelBateria = config.nivelBateria,
@@ -132,6 +135,15 @@ class ConfiguracoesViewModel(
                     it.copy(camera = event.camera)
                 }
 
+            is ConfiguracoesEvent.FotoAutomatica ->
+                _uiState.update { it.copy(fotoAutomaticaAtiva = event.ativa) }
+
+            is ConfiguracoesEvent.Foto ->
+                _uiState.update { it.copy(foto = event.foto) }
+
+            is ConfiguracoesEvent.IntervaloFotoChanged ->
+                _uiState.update { it.copy(intervaloFotoSegundos = event.intervaloSegundos) }
+
             is ConfiguracoesEvent.Microfone ->
                 _uiState.update {
                     it.copy(microfone = event.microfone)
@@ -198,6 +210,9 @@ class ConfiguracoesViewModel(
                     giroscopio = state.giroscopio,
                     gps = state.gps,
                     camera = state.camera,
+                    foto = state.foto,
+                    intervaloFotoSegundos = state.intervaloFotoSegundos.toIntOrNull() ?: 30,
+                    fotoAutomaticaAtiva = state.fotoAutomaticaAtiva,
                     microfone = state.microfone,
                     temperaturaBateria = state.temperaturaBateria,
                     nivelBateria = state.nivelBateria,

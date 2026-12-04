@@ -21,6 +21,8 @@ import br.edu.utfpr.roadifylogger.data.repository.SettingsRepository
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
+    val appearancePreferences by lazy { br.edu.utfpr.roadifylogger.data.repository.AppearancePreferences(appContext) }
+
     val database by lazy { DatabaseInstance.AppDatabase.getInstance(appContext) }
 
     val motionSensorRepository by lazy { MotionSensorRepository(appContext) }

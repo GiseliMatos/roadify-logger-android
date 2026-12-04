@@ -26,7 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import br.edu.utfpr.roadifylogger.ui.components.CompactActionsBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,6 +57,7 @@ fun SensorDetailScreen(
         SensorKind.GPS -> R.string.sensor_title_gps
         SensorKind.BAROMETER -> R.string.sensor_title_barometer
         SensorKind.CAMERA -> R.string.sensor_camera_title
+        SensorKind.PHOTO -> R.string.settings_media_photo_title
         SensorKind.MICROPHONE -> R.string.sensor_microphone_title
         SensorKind.BATTERY_LEVEL -> R.string.sensor_title_battery_level
         SensorKind.BATTERY_TEMPERATURE -> R.string.sensor_title_battery_temperature
@@ -69,6 +70,7 @@ fun SensorDetailScreen(
         SensorKind.GPS -> R.string.sensor_detail_gps_description
         SensorKind.BAROMETER -> R.string.sensor_detail_barometer_description
         SensorKind.CAMERA -> R.string.sensor_detail_camera_description
+        SensorKind.PHOTO -> R.string.sensor_detail_photo_description
         SensorKind.MICROPHONE -> R.string.sensor_detail_microphone_description
         SensorKind.BATTERY_LEVEL -> R.string.sensor_detail_battery_level_description
         SensorKind.BATTERY_TEMPERATURE -> R.string.sensor_detail_battery_temperature_description
@@ -81,6 +83,7 @@ fun SensorDetailScreen(
         SensorKind.GPS -> R.string.sensor_detail_units_gps_body
         SensorKind.BAROMETER -> R.string.sensor_detail_units_barometer_body
         SensorKind.CAMERA -> R.string.sensor_detail_units_camera_body
+        SensorKind.PHOTO -> R.string.sensor_detail_units_photo_body
         SensorKind.MICROPHONE -> R.string.sensor_detail_units_microphone_body
         SensorKind.BATTERY_LEVEL -> R.string.sensor_detail_units_battery_level_body
         SensorKind.BATTERY_TEMPERATURE -> R.string.sensor_detail_units_battery_temperature_body
@@ -89,6 +92,7 @@ fun SensorDetailScreen(
     val notesRes = when (state.kind) {
         SensorKind.GPS -> R.string.sensor_detail_gps_note
         SensorKind.CAMERA -> R.string.sensor_detail_camera_note
+        SensorKind.PHOTO -> R.string.sensor_detail_photo_note
         SensorKind.MICROPHONE -> R.string.sensor_detail_microphone_note
         SensorKind.BATTERY_LEVEL,
         SensorKind.BATTERY_TEMPERATURE -> R.string.sensor_detail_battery_note
@@ -97,10 +101,7 @@ fun SensorDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(stringResource(R.string.sensor_detail_title))
-                },
+            CompactActionsBar(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -213,6 +214,14 @@ fun SensorDetailScreen(
                                 },
                             )
 
+                            SensorKind.PHOTO -> Text(
+                                if (state.isPhotoActive) {
+                                    stringResource(R.string.sensor_photo_active)
+                                } else {
+                                    stringResource(R.string.sensor_photo_idle)
+                                },
+                            )
+
                             SensorKind.MICROPHONE -> {
                                 Text(
                                     if (state.isRecordingAudio) {
@@ -238,7 +247,7 @@ fun SensorDetailScreen(
 
                             SensorKind.BATTERY_TEMPERATURE -> {
                                 Text(
-                                    "${"%.1f".format(Locale.US, state.battery.temperatureCelsius)} °C",
+                                    "${"%.1f".format(Locale.getDefault(), state.battery.temperatureCelsius)} °C",
                                 )
                             }
                         }
@@ -294,6 +303,7 @@ fun SensorDetailScreen(
                             onOpenSettings(
                                 if (
                                     state.kind == SensorKind.CAMERA ||
+                                    state.kind == SensorKind.PHOTO ||
                                     state.kind == SensorKind.MICROPHONE
                                 ) {
                                     SettingsSection.MEDIA
@@ -358,15 +368,15 @@ fun SensorDetailScreen(
                             SensorKind.GYROSCOPE,
                             SensorKind.MAGNETOMETER -> {
                                 Text(
-                                    "x: ${"%.4f".format(Locale.US, state.latest.x)}",
+                                    "x: ${"%.4f".format(Locale.getDefault(), state.latest.x)}",
                                     fontFamily = mono
                                 )
                                 Text(
-                                    "y: ${"%.4f".format(Locale.US, state.latest.y)}",
+                                    "y: ${"%.4f".format(Locale.getDefault(), state.latest.y)}",
                                     fontFamily = mono
                                 )
                                 Text(
-                                    "z: ${"%.4f".format(Locale.US, state.latest.z)}",
+                                    "z: ${"%.4f".format(Locale.getDefault(), state.latest.z)}",
                                     fontFamily = mono
                                 )
                             }
@@ -442,6 +452,14 @@ fun SensorDetailScreen(
                                     }
                                 )
                             }
+
+                            SensorKind.PHOTO -> Text(
+                                if (state.isPhotoActive) {
+                                    stringResource(R.string.sensor_photo_active)
+                                } else {
+                                    stringResource(R.string.sensor_photo_idle)
+                                },
+                            )
 
                             SensorKind.MICROPHONE -> {
                                 Text(

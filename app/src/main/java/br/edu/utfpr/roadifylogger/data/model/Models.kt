@@ -8,6 +8,7 @@ enum class SensorKind {
     MAGNETOMETER,
     BAROMETER,
     CAMERA,
+    PHOTO,
     MICROPHONE,
     BATTERY_LEVEL,
     BATTERY_TEMPERATURE,
@@ -63,7 +64,7 @@ data class RecordingSession(
     val sizeBytes: Long,
     val csvFilePath: String,
     val filePaths: List<String> = emptyList()
-)
+) : java.io.Serializable
 
 /** User-facing session name; sensor suffixes and file extensions are implementation details. */
 val RecordingSession.displayName: String
@@ -77,6 +78,7 @@ val ConfiguracaoEntity.enabledSensors: Set<SensorKind>
         if (giroscopio) add(SensorKind.GYROSCOPE)
         if (gps) add(SensorKind.GPS)
         if (camera) add(SensorKind.CAMERA)
+        if (foto) add(SensorKind.PHOTO)
         if (microfone) add(SensorKind.MICROPHONE)
         if (barometro) add(SensorKind.BAROMETER)
         if (magnetometro) add(SensorKind.MAGNETOMETER)

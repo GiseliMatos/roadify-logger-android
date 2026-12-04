@@ -48,6 +48,7 @@ dependencies {
 
     // --- Core / lifecycle / activity ---
     implementation(libs.androidx.core.ktx)
+    implementation("androidx.appcompat:appcompat:1.7.0")
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
     implementation("androidx.lifecycle:lifecycle-process:2.8.7")

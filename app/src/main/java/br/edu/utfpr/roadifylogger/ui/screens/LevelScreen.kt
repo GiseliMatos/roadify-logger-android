@@ -29,7 +29,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import br.edu.utfpr.roadifylogger.ui.components.CompactActionsBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -146,14 +146,7 @@ fun LevelScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(
-                            R.string.calibration_title
-                        )
-                    )
-                },
+            CompactActionsBar(
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(

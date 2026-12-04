@@ -1,11 +1,19 @@
 package br.edu.utfpr.roadifylogger
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import br.edu.utfpr.roadifylogger.ui.components.SideNavigation
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.collectAsState
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -40,7 +48,12 @@ import br.edu.utfpr.roadifylogger.ui.viewmodel.SensorDetailViewModel
 import br.edu.utfpr.roadifylogger.ui.viewmodel.SummaryViewModel
 import java.io.File
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
+
+    override fun onResume() {
+        super.onResume()
+        (application as RoadifyLoggerApplication).container.recordingRepository.startGpsPreviewIfPermitted()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,7 +70,12 @@ class MainActivity : ComponentActivity() {
             (application as RoadifyLoggerApplication).container
 
         setContent {
-            RoadifyLoggerTheme {
+            val theme by container.appearancePreferences.theme.collectAsState()
+            RoadifyLoggerTheme(oledTheme = theme == "oled", darkTheme = when (theme) {
+                "light" -> false
+                "dark" -> true
+                else -> isSystemInDarkTheme()
+            }) {
                 RoadifyLoggerApp(
                     container = container
                 )
@@ -70,7 +88,7 @@ class MainActivity : ComponentActivity() {
 fun RoadifyLoggerApp(
     container: AppContainer
 ) {
-    var selectedItem by remember {
+    var selectedItem by rememberSaveable {
         mutableStateOf(BottomBarItem.SENSORES)
     }
 
@@ -82,16 +100,16 @@ fun RoadifyLoggerApp(
         mutableStateOf(false)
     }
 
-    var selectedSensorDetail by remember {
+    var selectedSensorDetail by rememberSaveable {
         mutableStateOf<SensorKind?>(null)
     }
 
-    var requestedSettingsSection by remember {
+    var requestedSettingsSection by rememberSaveable {
         mutableStateOf<SettingsSection?>(null)
     }
 
     // null = mostra a lista de arquivos; caso contrário mostra o resumo da coleta selecionada.
-    var sessionForSummary by remember {
+    var sessionForSummary by rememberSaveable {
         mutableStateOf<RecordingSession?>(null)
     }
 
@@ -116,25 +134,27 @@ fun RoadifyLoggerApp(
         }
     }
 
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val selectDestination: (BottomBarItem) -> Unit = { item ->
+        selectedItem = item
+        showLevelScreen = false
+        showLevelOptionsScreen = false
+        selectedSensorDetail = null
+        requestedSettingsSection = null
+        sessionForSummary = null
+    }
     Scaffold(
         bottomBar = {
-            BottomBar(
-                selectedItem = selectedItem,
-                onItemSelected = { item ->
-                    selectedItem = item
-                    showLevelScreen = false
-                    showLevelOptionsScreen = false
-                    selectedSensorDetail = null
-                    requestedSettingsSection = null
-                    sessionForSummary = null
-                }
-            )
+            if (!landscape) BottomBar(selectedItem = selectedItem, onItemSelected = selectDestination)
         }
     ) { paddingValues ->
-        Box(
-            modifier = Modifier.padding(paddingValues)
-        ) {
+        Row(Modifier.fillMaxSize().padding(paddingValues).consumeWindowInsets(paddingValues)) {
+            if (landscape) SideNavigation(selectedItem, selectDestination)
+            Box(Modifier.weight(1f).fillMaxSize()) {
             when (selectedItem) {
+                BottomBarItem.DASHBOARD -> {
+                    br.edu.utfpr.roadifylogger.ui.screens.DriveDashboardScreen(container.recordingRepository)
+                }
                 BottomBarItem.CONFIGURACOES -> {
                     when {
                         showLevelOptionsScreen -> {
@@ -283,6 +303,7 @@ fun RoadifyLoggerApp(
                     }
                 }
             }
+        }
         }
     }
 }
