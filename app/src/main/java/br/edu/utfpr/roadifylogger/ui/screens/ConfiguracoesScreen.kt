@@ -117,6 +117,13 @@ fun ConfiguracoesScreen(
                 .toFloatOrNull() == null
         }
     }
+    val mediaTemperatureLimit = state.limiteTemperaturaMidiaC
+        .replace(",", ".").toFloatOrNull()
+    val isMediaTemperatureLimitError = state.protecaoMidiaAtiva &&
+        (mediaTemperatureLimit == null || mediaTemperatureLimit !in 30f..60f)
+    val mediaBatteryLimit = state.limiteBateriaMidiaPercentual.toIntOrNull()
+    val isMediaBatteryLimitError = state.protecaoMidiaAtiva &&
+        (mediaBatteryLimit == null || mediaBatteryLimit !in 1..100)
 
     LaunchedEffect(state.mensagemFeedback) {
         state.mensagemFeedback?.let { mensagem ->
@@ -134,7 +141,8 @@ fun ConfiguracoesScreen(
                     onClick = {
                         onEvent(ConfiguracoesEvent.Salvar)
                     },
-                    enabled = !state.isLoading && !isQuilometragemError,
+                    enabled = !state.isLoading && !isQuilometragemError &&
+                        !isMediaTemperatureLimitError && !isMediaBatteryLimitError,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 12.dp)
@@ -389,6 +397,41 @@ fun ConfiguracoesScreen(
                             onEvent(ConfiguracoesEvent.Microfone(it))
                         }
                     )
+
+                    HorizontalDivider()
+
+                    SensorToggleItem(
+                        title = stringResource(R.string.settings_media_protection_title),
+                        description = stringResource(R.string.settings_media_protection_desc),
+                        checked = state.protecaoMidiaAtiva,
+                        onCheckedChange = {
+                            onEvent(ConfiguracoesEvent.ProtecaoMidiaAtiva(it))
+                        }
+                    )
+
+                    if (state.protecaoMidiaAtiva) {
+                        StyledFormField(
+                            label = stringResource(R.string.settings_media_temperature_limit),
+                            value = state.limiteTemperaturaMidiaC,
+                            onValueChange = {
+                                onEvent(ConfiguracoesEvent.LimiteTemperaturaMidiaChanged(it))
+                            },
+                            keyboardType = KeyboardType.Decimal,
+                            isError = isMediaTemperatureLimitError,
+                            errorMessage = stringResource(R.string.settings_media_temperature_limit_error)
+                        )
+
+                        StyledFormField(
+                            label = stringResource(R.string.settings_media_battery_limit),
+                            value = state.limiteBateriaMidiaPercentual,
+                            onValueChange = {
+                                onEvent(ConfiguracoesEvent.LimiteBateriaMidiaChanged(it))
+                            },
+                            keyboardType = KeyboardType.Number,
+                            isError = isMediaBatteryLimitError,
+                            errorMessage = stringResource(R.string.settings_media_battery_limit_error)
+                        )
+                    }
                 }
 
                 // DISPOSITIVO
@@ -881,6 +924,8 @@ private fun SensorToggleItem(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+
+        Spacer(Modifier.width(16.dp))
 
         Switch(
             checked = checked,

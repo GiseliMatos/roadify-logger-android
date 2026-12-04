@@ -25,7 +25,10 @@ class ConfiguracoesLocalDataSource {
             temperaturaBateria = false,
             nivelBateria = false,
             barometro = false,
-            magnetometro = false
+            magnetometro = false,
+            protecaoMidiaAtiva = true,
+            limiteTemperaturaMidiaC = 45f,
+            limiteBateriaMidiaPercentual = 15,
         )
     )
     val configuracoes: StateFlow<ConfiguracaoEntity> = _configuracoes.asStateFlow()

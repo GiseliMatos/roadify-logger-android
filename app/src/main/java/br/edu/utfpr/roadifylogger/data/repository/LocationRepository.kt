@@ -29,13 +29,14 @@ class LocationRepository(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    fun observe(): Flow<GpsSample> = callbackFlow {
+    fun observe(updateIntervalMs: Long = 1000L): Flow<GpsSample> = callbackFlow {
+        val intervalMs = updateIntervalMs.coerceAtLeast(100L)
 
         val request = LocationRequest.Builder(
             Priority.PRIORITY_HIGH_ACCURACY,
-            1000L
+            intervalMs
         ).apply {
-            setMinUpdateIntervalMillis(1000L)
+            setMinUpdateIntervalMillis(intervalMs)
             setWaitForAccurateLocation(false)
             setMinUpdateDistanceMeters(0f)
         }.build()

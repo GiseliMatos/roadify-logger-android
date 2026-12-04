@@ -41,7 +41,7 @@ data class GpsSample(
 data class BatteryStatus(
     val levelPercent: Int = 0,
     val temperatureCelsius: Float = 0f,
-    val timestampMs: Long = System.currentTimeMillis(),
+    val timestampMs: Long = 0L,
 )
 
 /** Compass heading in degrees, derived from the magnetometer + accelerometer. */

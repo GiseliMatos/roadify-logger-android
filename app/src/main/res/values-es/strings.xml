@@ -19,6 +19,7 @@
     <string name="dashboard_grant_permission">Conceder permiso</string>
     <string name="sensor_detail_title">Detalles del sensor</string>
     <string name="sensor_detail_samples">Muestras</string>
+    <string name="sensor_detail_sampling_rate">Muestreo configurado: %1$d Hz</string>
     <string name="sensor_detail_description_title">Descripción</string>
     <string name="sensor_detail_accel_description">Mide la aceleración en el sistema de coordenadas del dispositivo. La gravedad la elimina el sistema operativo, no esta aplicación. Cuando está disponible, se graba un archivo adicional llamado Aceleración total, que contiene la suma de la aceleración lineal y el vector de aceleración gravitacional.</string>
     <string name="sensor_detail_gyro_description">Mide la velocidad de rotación del dispositivo alrededor de sus tres ejes físicos (x, y y z), en radianes por segundo.</string>
@@ -183,6 +184,12 @@
     <string name="settings_media_camera_title">Cámara (Video/Foto)</string>
     <string name="settings_media_camera_desc">Captura visual del recorrido</string>
     <string name="settings_media_microphone_desc">Nivel de ruido ambiental (dB)</string>
+    <string name="settings_media_protection_title">Protección de cámara y micrófono</string>
+    <string name="settings_media_protection_desc">Detiene las grabaciones multimedia cuando el dispositivo se calienta o la batería está baja.</string>
+    <string name="settings_media_temperature_limit">Temperatura máxima de la batería (°C)</string>
+    <string name="settings_media_battery_limit">Nivel mínimo de batería (%)</string>
+    <string name="settings_media_temperature_limit_error">Introduce una temperatura entre 30 y 60 °C.</string>
+    <string name="settings_media_battery_limit_error">Introduce un nivel de batería entre 1% y 100%.</string>
     <string name="settings_device_title">Dispositivo</string>
     <string name="settings_device_subtitle">Información del teléfono y posición de montaje.</string>
     <string name="settings_smartphone_brand">Marca del teléfono</string>
@@ -241,6 +248,8 @@
     <string name="sensor_info_min_delay">retardo mín. (µs): %1$d</string>
     <string name="sensor_info_power">consumo: %1$s mA</string>
     <string name="error_video_overheat">Video detenido para proteger el dispositivo del sobrecalentamiento.</string>
+    <string name="error_media_protection">La cámara y el micrófono se detuvieron para proteger el dispositivo.</string>
+    <string name="error_media_protection_start">La cámara y el micrófono no se iniciaron porque se alcanzó el límite de protección.</string>
     <string name="error_recording_create_folder">No se pudo crear la carpeta de grabación.</string>
     <string name="error_recording_create_files">No se pudieron crear los archivos de grabación.</string>
     <string name="error_recording_database_start">No se pudo guardar la grabación en la base de datos.</string>

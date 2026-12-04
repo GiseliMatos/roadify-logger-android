@@ -20,6 +20,9 @@ data class ConfiguracoesState(
     val nivelBateria: Boolean = false,
     val barometro: Boolean = false,
     val magnetometro: Boolean = false,
+    val protecaoMidiaAtiva: Boolean = true,
+    val limiteTemperaturaMidiaC: String = "45",
+    val limiteBateriaMidiaPercentual: String = "15",
     val isLoading: Boolean = false,
     val mensagemFeedback: String? = null
 )

@@ -41,7 +41,8 @@ private const val HISTORY_SIZE = 60
 
 /** Intervalo de escrita dos buffers em disco (1 segundo). */
 private const val FLUSH_INTERVAL_MS = 1000L
-private const val VIDEO_MAX_BATTERY_TEMPERATURE_C = 45f
+private const val DEFAULT_GPS_INTERVAL_MS = 1000L
+private const val DEFAULT_SENSOR_RATE_HZ = 50
 
 /** Cabeçalhos exigidos pelo Backend do Roadify */
 private const val ACC_CSV_HEADER = "x;y;z;date\n"
@@ -115,6 +116,12 @@ class RecordingRepository(
     private var elapsedJob: Job? = null
     private var micAmplitudeJob: Job? = null
     private var livePreviewStarted = false
+    private var mediaProtectionEnabled = true
+    private var mediaTemperatureLimitC = 45f
+    private var mediaBatteryLimitPercent = 15
+    private var gpsSamplingIntervalMs = DEFAULT_GPS_INTERVAL_MS
+    private var sensorSamplingIntervalMs = 1000L / DEFAULT_SENSOR_RATE_HZ
+    private val lastRecordedSensorTimestamps = mutableMapOf<SensorKind, Long>()
 
     init {
         startLivePreview()
@@ -129,7 +136,7 @@ class RecordingRepository(
                 _state.update {
                     it.copy(accel = sample, accelHistory = (it.accelHistory + sample).takeLast(HISTORY_SIZE))
                 }
-                if (_state.value.isRecording && SensorKind.ACCELEROMETER in _state.value.activeSensors) {
+                if (shouldRecordSensor(SensorKind.ACCELEROMETER, sample.timestampMs)) {
                     appendAccRow(sample)
                 }
             }
@@ -140,7 +147,7 @@ class RecordingRepository(
                 _state.update {
                     it.copy(gyro = sample, gyroHistory = (it.gyroHistory + sample).takeLast(HISTORY_SIZE))
                 }
-                if (_state.value.isRecording && SensorKind.GYROSCOPE in _state.value.activeSensors) {
+                if (shouldRecordSensor(SensorKind.GYROSCOPE, sample.timestampMs)) {
                     appendGyroRow(sample)
                 }
             }
@@ -155,7 +162,7 @@ class RecordingRepository(
                         compassDeg = computeCompassHeading(sample),
                     )
                 }
-                if (_state.value.isRecording && SensorKind.MAGNETOMETER in _state.value.activeSensors) {
+                if (shouldRecordSensor(SensorKind.MAGNETOMETER, sample.timestampMs)) {
                     appendMagRow(sample)
                 }
             }
@@ -169,7 +176,7 @@ class RecordingRepository(
                         pressureHistory = (it.pressureHistory + sample.hectopascals).takeLast(HISTORY_SIZE),
                     )
                 }
-                if (_state.value.isRecording && SensorKind.BAROMETER in _state.value.activeSensors) {
+                if (shouldRecordSensor(SensorKind.BAROMETER, sample.timestampMs)) {
                     appendBaroRow(sample)
                 }
             }
@@ -178,17 +185,10 @@ class RecordingRepository(
         batteryRepository.observe()
             .onEach { battery ->
                 if (
-                    _state.value.isRecordingVideo &&
-                    battery.temperatureCelsius >= VIDEO_MAX_BATTERY_TEMPERATURE_C
+                    _state.value.isRecording &&
+                    isMediaProtectionLimitReached(battery)
                 ) {
-                    cameraRepository.stopRecording()
-                    _state.update {
-                        it.copy(
-                            battery = battery,
-                            isRecordingVideo = false,
-                            lastError = appContext.getString(R.string.error_video_overheat),
-                        )
-                    }
+                    stopProtectedMedia(battery)
                 } else {
                     _state.update { it.copy(battery = battery) }
                 }
@@ -209,7 +209,7 @@ class RecordingRepository(
 
     fun startGpsPreviewIfPermitted() {
         if (gpsJob != null || !locationRepository.hasLocationPermission()) return
-        gpsJob = locationRepository.observe()
+        gpsJob = locationRepository.observe(gpsSamplingIntervalMs)
             .onEach { fix ->
                 _state.update {
                     val wasInitialGpsNull = it.gps == null && it.isRecording
@@ -242,6 +242,14 @@ class RecordingRepository(
     suspend fun start(config: ConfiguracaoEntity) {
         if (_state.value.isRecording) return
 
+        mediaProtectionEnabled = config.protecaoMidiaAtiva
+        mediaTemperatureLimitC = config.limiteTemperaturaMidiaC.coerceIn(30f, 60f)
+        mediaBatteryLimitPercent = config.limiteBateriaMidiaPercentual.coerceIn(1, 100)
+        sensorSamplingIntervalMs = sensorIntervalFromRate(config.taxaSensoresHz)
+        synchronized(lastRecordedSensorTimestamps) {
+            lastRecordedSensorTimestamps.clear()
+        }
+
         sessionStartMs = System.currentTimeMillis()
         val folderName = fileTimestampFormatter.format(Date(sessionStartMs))
         val sessionsRoot = File(appContext.getExternalFilesDir(null), "sessions")
@@ -263,6 +271,9 @@ class RecordingRepository(
         }
         val csvBaseName = LocationNameResolver.asFileName(locationName, folderName)
         val enabled = config.enabledSensors
+        if (SensorKind.GPS in enabled) {
+            updateGpsSamplingInterval(config.taxaGpsMs)
+        }
 
         // Arquivo principal (mantido sempre como referência da coleta)
         val accCsv = File(dir, "${csvBaseName}_acc.csv")
@@ -355,7 +366,16 @@ class RecordingRepository(
         }
 
 
-        if (SensorKind.MICROPHONE in enabled) {
+        val hasMediaEnabled = SensorKind.MICROPHONE in enabled || SensorKind.CAMERA in enabled
+        val mediaProtectionReached = hasMediaEnabled &&
+            isMediaProtectionLimitReached(_state.value.battery)
+        if (mediaProtectionReached) {
+            _state.update {
+                it.copy(lastError = appContext.getString(R.string.error_media_protection_start))
+            }
+        }
+
+        if (SensorKind.MICROPHONE in enabled && !mediaProtectionReached) {
             val audioStarted = audioRepository.start(File(dir, "audio.m4a"))
             _state.update { it.copy(isRecordingAudio = audioStarted) }
             if (!audioStarted) {
@@ -370,19 +390,11 @@ class RecordingRepository(
             }
         }
 
-        if (SensorKind.CAMERA in enabled) {
-            val temperatureIsSafe =
-                _state.value.battery.temperatureCelsius < VIDEO_MAX_BATTERY_TEMPERATURE_C
-            val videoStarted = temperatureIsSafe &&
-                    cameraRepository.startRecording(File(dir, "video.mp4"))
+        if (SensorKind.CAMERA in enabled && !mediaProtectionReached) {
+            val videoStarted = cameraRepository.startRecording(File(dir, "video.mp4"))
             _state.update { it.copy(isRecordingVideo = videoStarted) }
             if (!videoStarted) {
-                val message = if (temperatureIsSafe) {
-                    appContext.getString(R.string.error_recording_video)
-                } else {
-                    appContext.getString(R.string.error_recording_video_hot)
-                }
-                _state.update { it.copy(lastError = message) }
+                _state.update { it.copy(lastError = appContext.getString(R.string.error_recording_video)) }
             }
         }
 
@@ -467,6 +479,68 @@ class RecordingRepository(
 
     fun clearError() {
         _state.update { it.copy(lastError = null) }
+    }
+
+    private fun isMediaProtectionLimitReached(battery: BatteryStatus): Boolean {
+        if (!mediaProtectionEnabled || battery.timestampMs == 0L) return false
+        return battery.temperatureCelsius >= mediaTemperatureLimitC ||
+            battery.levelPercent <= mediaBatteryLimitPercent
+    }
+
+    private fun updateGpsSamplingInterval(configuredIntervalMs: Int) {
+        val newIntervalMs = configuredIntervalMs
+            .takeIf { it > 0 }
+            ?.toLong()
+            ?.coerceAtLeast(100L)
+            ?: DEFAULT_GPS_INTERVAL_MS
+        if (gpsSamplingIntervalMs == newIntervalMs) return
+
+        gpsSamplingIntervalMs = newIntervalMs
+        gpsJob?.cancel()
+        gpsJob = null
+        startGpsPreviewIfPermitted()
+    }
+
+    private fun sensorIntervalFromRate(rateHz: Int): Long {
+        val safeRateHz = rateHz.takeIf { it > 0 } ?: DEFAULT_SENSOR_RATE_HZ
+        return (1000L / safeRateHz).coerceAtLeast(1L)
+    }
+
+    private fun shouldRecordSensor(kind: SensorKind, timestampMs: Long): Boolean {
+        if (!_state.value.isRecording || kind !in _state.value.activeSensors) return false
+        synchronized(lastRecordedSensorTimestamps) {
+            val lastTimestamp = lastRecordedSensorTimestamps[kind]
+            if (lastTimestamp != null && timestampMs - lastTimestamp < sensorSamplingIntervalMs) {
+                return false
+            }
+            lastRecordedSensorTimestamps[kind] = timestampMs
+            return true
+        }
+    }
+
+    private fun stopProtectedMedia(battery: BatteryStatus) {
+        val mediaWasRecording = _state.value.isRecordingAudio || _state.value.isRecordingVideo
+        if (_state.value.isRecordingAudio) {
+            audioRepository.stop()
+            micAmplitudeJob?.cancel()
+            micAmplitudeJob = null
+        }
+        if (_state.value.isRecordingVideo) {
+            cameraRepository.stopRecording()
+        }
+        _state.update {
+            it.copy(
+                battery = battery,
+                isRecordingAudio = false,
+                isRecordingVideo = false,
+                micAmplitude = 0,
+                lastError = if (mediaWasRecording) {
+                    appContext.getString(R.string.error_media_protection)
+                } else {
+                    it.lastError
+                },
+            )
+        }
     }
 
     /** Adiciona uma linha de Aceleração ao buffer (x;y;z;date) */
