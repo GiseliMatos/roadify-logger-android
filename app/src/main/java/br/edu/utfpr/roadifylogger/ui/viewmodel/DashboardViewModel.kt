@@ -46,13 +46,25 @@ class DashboardViewModel(
         cameraRepository.onCameraPermissionGranted()
     }
 
-    fun attachCameraPreview(previewView: PreviewView) {
-        cameraRepository.attachPreviewSurface(previewView)
+    fun attachCameraPreview(
+        previewView: PreviewView,
+        enableVideo: Boolean,
+        enablePhoto: Boolean,
+    ) {
+        cameraRepository.attachPreviewSurface(previewView, enableVideo, enablePhoto)
     }
 
     fun clearError() {
         recordingRepository.clearError()
     }
+
+    fun requestGpsMarker(): Boolean = recordingRepository.requestGpsMarker()
+
+    fun setVoiceCommandsEnabled(enabled: Boolean) =
+        recordingRepository.setVoiceCommandsEnabled(enabled)
+
+    fun takePhoto(onComplete: (Boolean) -> Unit): Boolean =
+        recordingRepository.takePhoto(onComplete)
 
     fun toggleRecording() {
         viewModelScope.launch {

@@ -10,6 +10,7 @@ import br.edu.utfpr.roadifylogger.data.model.PressureSample
 import br.edu.utfpr.roadifylogger.data.model.SensorKind
 import br.edu.utfpr.roadifylogger.data.repository.MotionSensorRepository
 import br.edu.utfpr.roadifylogger.data.repository.RecordingRepository
+import br.edu.utfpr.roadifylogger.data.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,9 +27,11 @@ data class SensorDetailUiState(
     val microphoneAmplitude: Int = 0,
     val isRecordingAudio: Boolean = false,
     val isRecordingVideo: Boolean = false,
+    val isPhotoActive: Boolean = false,
     val battery: BatteryStatus = BatteryStatus(),
     val isAvailable: Boolean = true,
     val hardwareInfo: HardwareInfo? = null,
+    val sensorSamplingRateHz: Int = 50,
 )
 
 data class HardwareInfo(
@@ -46,6 +49,7 @@ class SensorDetailViewModel(
     private val kind: SensorKind,
     private val motionSensorRepository: MotionSensorRepository,
     private val recordingRepository: RecordingRepository,
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SensorDetailUiState(kind = kind))
@@ -93,6 +97,9 @@ class SensorDetailViewModel(
                     )
                     SensorKind.GPS -> _state.value.copy(gps = recording.gps)
                     SensorKind.CAMERA -> _state.value.copy(isRecordingVideo = recording.isRecordingVideo)
+                    SensorKind.PHOTO -> _state.value.copy(
+                        isPhotoActive = SensorKind.PHOTO in recording.activeSensors,
+                    )
                     SensorKind.MICROPHONE -> _state.value.copy(
                         microphoneAmplitude = recording.micAmplitude,
                         isRecordingAudio = recording.isRecordingAudio,
@@ -100,6 +107,15 @@ class SensorDetailViewModel(
                     SensorKind.BATTERY_LEVEL,
                     SensorKind.BATTERY_TEMPERATURE -> _state.value.copy(battery = recording.battery)
                 }
+            }
+            .launchIn(viewModelScope)
+
+        settingsRepository.configuration
+            .onEach { configuration ->
+                _state.value = _state.value.copy(
+                    sensorSamplingRateHz = configuration.taxaSensoresHz
+                        .takeIf { it > 0 } ?: 50,
+                )
             }
             .launchIn(viewModelScope)
     }

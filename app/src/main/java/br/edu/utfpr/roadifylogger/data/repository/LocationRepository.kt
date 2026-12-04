@@ -21,26 +21,28 @@ class LocationRepository(private val context: Context) {
         LocationServices.getFusedLocationProviderClient(context)
 
     fun hasLocationPermission(): Boolean {
-        return android.content.pm.PackageManager.PERMISSION_GRANTED ==
-                androidx.core.content.ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.ACCESS_FINE_LOCATION
-                )
+        return listOf(android.Manifest.permission.ACCESS_FINE_LOCATION,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION).any { permission ->
+            androidx.core.content.ContextCompat.checkSelfPermission(context, permission) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+        }
     }
 
     @SuppressLint("MissingPermission")
-    fun observe(): Flow<GpsSample> = callbackFlow {
+    fun observe(updateIntervalMs: Long = 1000L): Flow<GpsSample> = callbackFlow {
+        val intervalMs = updateIntervalMs.coerceAtLeast(100L)
 
         val request = LocationRequest.Builder(
             Priority.PRIORITY_HIGH_ACCURACY,
-            1000L
+            intervalMs
         ).apply {
-            setMinUpdateIntervalMillis(1000L)
+            setMinUpdateIntervalMillis(intervalMs)
             setWaitForAccurateLocation(false)
             setMinUpdateDistanceMeters(0f)
         }.build()
 
 
+        val speedFilter = GpsSpeedFilter()
         val callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
                 result.lastLocation?.let { location ->
@@ -48,7 +50,10 @@ class LocationRepository(private val context: Context) {
                         latitude = location.latitude,
                         longitude = location.longitude,
                         accuracyMeters = if (location.hasAccuracy()) location.accuracy else 0f,
-                        speedMps = if (location.hasSpeed()) location.speed else 0f,
+                        speedMps = speedFilter.update(
+                            if (location.hasSpeed()) location.speed else null,
+                            if (location.hasSpeedAccuracy()) location.speedAccuracyMetersPerSecond else null,
+                        ),
                         timestampMs = location.time
                     )
                     trySend(sample)
@@ -58,7 +63,12 @@ class LocationRepository(private val context: Context) {
 
         try {
             fusedLocationClient.requestLocationUpdates(request, callback, Looper.getMainLooper())
+                .addOnFailureListener { error ->
+                    Log.e(TAG, "Location subscription failed", error)
+                    close(error)
+                }
         } catch (e: SecurityException) {
+            close(e)
             Log.e(TAG, "Permissão de localização negada", e)
         }
 

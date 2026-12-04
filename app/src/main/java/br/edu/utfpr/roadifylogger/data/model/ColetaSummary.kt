@@ -16,5 +16,5 @@ data class ColetaSummary(
     val temDadosGps: Boolean = false,
     val distanciaTotalMetros: Double = 0.0,
     val configuracao: ConfiguracaoEntity? = null,
-    val trajeto: List<Pair<Double, Double>> = emptyList()
+    val trajeto: List<RoutePoint> = emptyList()
 )

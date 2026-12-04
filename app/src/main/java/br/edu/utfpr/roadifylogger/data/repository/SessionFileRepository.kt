@@ -8,6 +8,7 @@ import br.edu.utfpr.roadifylogger.data.database.DatabaseInstance
 import br.edu.utfpr.roadifylogger.data.model.ColetaEntity
 import br.edu.utfpr.roadifylogger.data.model.ColetaSummary
 import br.edu.utfpr.roadifylogger.data.model.RecordingSession
+import br.edu.utfpr.roadifylogger.data.model.RoutePoint
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -207,8 +208,8 @@ class SessionFileRepository(
         return "$limpo.csv"
     }
 
-    fun parseRouteCoordinates(sessionDir: File, sampleRate: Int = 5): List<Pair<Double, Double>> {
-        val trajeto = mutableListOf<Pair<Double, Double>>()
+    fun parseRouteCoordinates(sessionDir: File, sampleRate: Int = 5): List<RoutePoint> {
+        val trajeto = mutableListOf<RoutePoint>()
         if (!sessionDir.exists() || !sessionDir.isDirectory) return trajeto
 
         val gpsFile = sessionDir.listFiles()?.find {
@@ -223,6 +224,7 @@ class SessionFileRepository(
 
                 val latIndex = columns.indexOf("lat")
                 val lonIndex = columns.indexOf("lon")
+                val markerIndex = columns.indexOf("marcacao")
 
                 if (latIndex != -1 && lonIndex != -1) {
                     var index = 0
@@ -235,10 +237,14 @@ class SessionFileRepository(
 
                             val lat = latStr.toDoubleOrNull()
                             val lon = lonStr.toDoubleOrNull()
+                            val markerValue = tokens.getOrNull(markerIndex)?.trim().orEmpty()
+                            val isMarked = markerValue.isNotEmpty() &&
+                                markerValue != "0" &&
+                                !markerValue.equals("false", ignoreCase = true)
 
                             if (lat != null && lon != null && lat != 0.0 && lon != 0.0) {
-                                if (index % sampleRate == 0) {
-                                    trajeto.add(Pair(lat, lon))
+                                if (index % sampleRate.coerceAtLeast(1) == 0 || isMarked) {
+                                    trajeto.add(RoutePoint(lat, lon, isMarked))
                                 }
                                 index++
                             }

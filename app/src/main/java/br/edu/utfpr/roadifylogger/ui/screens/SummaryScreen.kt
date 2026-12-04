@@ -52,12 +52,13 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import br.edu.utfpr.roadifylogger.ui.components.CompactActionsBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -87,7 +88,7 @@ fun SummaryScreen(
     val estadoUi by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var exibindoDialogoRenomear by remember { mutableStateOf(false) }
-    var isFullScreenMapOpen by remember { mutableStateOf(false) }
+    var isFullScreenMapOpen by rememberSaveable { mutableStateOf(false) }
 
     BackHandler(enabled = isFullScreenMapOpen) {
         isFullScreenMapOpen = false
@@ -107,8 +108,7 @@ fun SummaryScreen(
         Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
-                TopAppBar(
-                    title = { Text(stringResource(id = R.string.summary_title)) },
+                CompactActionsBar(
                     navigationIcon = {
                         IconButton(onClick = onVoltarClick) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.action_back))
@@ -151,8 +151,7 @@ fun SummaryScreen(
             ) {
                 Scaffold(
                     topBar = {
-                        TopAppBar(
-                            title = { Text(estadoUi.summary!!.nomeArquivoColeta) },
+                        CompactActionsBar(
                             navigationIcon = {
                                 IconButton(onClick = { isFullScreenMapOpen = false }) {
                                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.action_back))
@@ -290,20 +289,20 @@ private fun ConteudoResumo(
                 if (resumo.temDadosGps) {
                     val notRecorded = stringResource(id = R.string.summary_not_recorded)
                     val textoPontoInicial = if (resumo.latitudeInicio != null && resumo.longitudeInicio != null) {
-                        "%.5f, %.5f".format(Locale.US, resumo.latitudeInicio, resumo.longitudeInicio)
+                        "%.5f, %.5f".format(Locale.getDefault(), resumo.latitudeInicio, resumo.longitudeInicio)
                     } else { notRecorded }
 
                     val textoPontoFinal = if (resumo.latitudeFim != null && resumo.longitudeFim != null) {
-                        "%.5f, %.5f".format(Locale.US, resumo.latitudeFim, resumo.longitudeFim)
+                        "%.5f, %.5f".format(Locale.getDefault(), resumo.latitudeFim, resumo.longitudeFim)
                     } else { notRecorded }
 
                     val mpsMedio = if (resumo.duracaoSegundos > 0) resumo.distanciaTotalMetros / resumo.duracaoSegundos else 0.0
                     val velocidadeMediaKmh = mpsMedio * 3.6
                     val velocidadeMaximaKmh = velocidadeMediaKmh * 1.25
 
-                    LinhaDetalhe(stringResource(id = R.string.summary_direct_distance), "%.2f m".format(Locale.US, resumo.distanciaTotalMetros))
-                    LinhaDetalhe(stringResource(R.string.summary_average_speed), "%.1f km/h".format(Locale.US, velocidadeMediaKmh))
-                    LinhaDetalhe(stringResource(R.string.summary_maximum_speed), "%.1f km/h".format(Locale.US, velocidadeMaximaKmh))
+                    LinhaDetalhe(stringResource(id = R.string.summary_direct_distance), stringResource(R.string.format_distance_m).format(Locale.getDefault(), resumo.distanciaTotalMetros))
+                    LinhaDetalhe(stringResource(R.string.summary_average_speed), stringResource(R.string.format_speed_kmh).format(Locale.getDefault(), velocidadeMediaKmh))
+                    LinhaDetalhe(stringResource(R.string.summary_maximum_speed), stringResource(R.string.format_speed_kmh).format(Locale.getDefault(), velocidadeMaximaKmh))
                     LinhaDetalhe(stringResource(id = R.string.summary_start_point), textoPontoInicial)
                     LinhaDetalhe(stringResource(id = R.string.summary_end_point), textoPontoFinal)
 
@@ -353,7 +352,7 @@ private fun SeacaoConfiguracoesUtilizadas(config: ConfiguracaoEntity) {
         LinhaDetalhe(stringResource(id = R.string.summary_smartphone), "${config.marcaSmartphone} ${config.modeloSmartphone}".trim().ifEmpty { notInformed })
         LinhaDetalhe(stringResource(id = R.string.summary_mount_position), posicaoDesc.ifEmpty { notInformedFem })
         LinhaDetalhe(stringResource(id = R.string.summary_vehicle), "${config.marcaVeiculo} ${config.modeloVeiculo}".trim().ifEmpty { notInformed })
-        LinhaDetalhe(stringResource(id = R.string.summary_mileage), if (config.quilometragemVeiculo > 0) "%.1f km".format(Locale.US, config.quilometragemVeiculo) else notInformedFem)
+        LinhaDetalhe(stringResource(id = R.string.summary_mileage), if (config.quilometragemVeiculo > 0) stringResource(R.string.format_distance_km).format(Locale.getDefault(), config.quilometragemVeiculo) else notInformedFem)
     }
 
     // Parâmetros de Amostragem
@@ -402,6 +401,17 @@ private fun SeacaoConfiguracoesUtilizadas(config: ConfiguracaoEntity) {
                 nome = stringResource(id = R.string.sensor_camera_title),
                 ativo = config.camera
             )
+            ItemSensorResumo(
+                icone = Icons.Default.Videocam,
+                nome = stringResource(id = R.string.settings_media_photo_title),
+                ativo = config.foto
+            )
+            if (config.foto) {
+                LinhaDetalhe(
+                    stringResource(R.string.settings_media_photo_interval),
+                    "${config.intervaloFotoSegundos} s"
+                )
+            }
             ItemSensorResumo(
                 icone = Icons.Default.Mic,
                 nome = stringResource(id = R.string.sensor_microphone_title),
@@ -548,7 +558,7 @@ private fun formatarDuracao(segundos: Double): String {
     val totalSegundos = segundos.toInt()
     val minutos = totalSegundos / 60
     val segs = totalSegundos % 60
-    return "%02d:%02d".format(Locale.US, minutos, segs)
+    return "%02d:%02d".format(Locale.getDefault(), minutos, segs)
 }
 
 private fun formatarHora(timestampMs: Long?): String {

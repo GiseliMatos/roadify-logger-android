@@ -38,7 +38,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import br.edu.utfpr.roadifylogger.ui.components.CompactActionsBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -126,30 +126,23 @@ fun FilesScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.files_title)) },
-                actions = {
-                    if (state.sessions.isNotEmpty()) {
-                        IconButton(onClick = { confirmClearAll = true }) {
-                            Icon(Icons.Filled.DeleteForever, contentDescription = stringResource(R.string.files_clear_all))
-                        }
-                    }
-                },
-            )
-        },
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.files_subtitle, state.sessions.size),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp),
             )
+                if (state.sessions.isNotEmpty()) IconButton(onClick = { confirmClearAll = true }) {
+                    Icon(Icons.Filled.DeleteForever, contentDescription = stringResource(R.string.files_clear_all))
+                }
+            }
 
             if (state.sessions.isEmpty() && !state.isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -212,7 +205,6 @@ fun FilesScreen(
     sessionPendingDelete?.let { session ->
         AlertDialog(
             onDismissRequest = { sessionPendingDelete = null },
-            title = { Text(stringResource(R.string.files_delete_confirm_title)) },
             text = { Text(stringResource(R.string.files_delete_confirm_body, session.displayName)) },
             confirmButton = {
                 TextButton(onClick = {
@@ -229,7 +221,6 @@ fun FilesScreen(
     if (confirmClearAll) {
         AlertDialog(
             onDismissRequest = { confirmClearAll = false },
-            title = { Text(stringResource(R.string.files_clear_all)) },
             text = { Text(stringResource(R.string.files_delete_confirm_body, "")) },
             confirmButton = {
                 TextButton(onClick = {
@@ -365,7 +356,7 @@ private fun SessionCard(
 
 private fun formatSize(bytes: Long): String {
     val kb = bytes / 1024.0
-    return if (kb < 1024) "%.1f KB".format(Locale.US, kb) else "%.1f MB".format(Locale.US, kb / 1024.0)
+    return if (kb < 1024) "%.1f KB".format(Locale.getDefault(), kb) else "%.1f MB".format(Locale.getDefault(), kb / 1024.0)
 }
 
 private fun abrirPastaExportada(

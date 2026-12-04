@@ -21,7 +21,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import br.edu.utfpr.roadifylogger.ui.components.CompactActionsBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,14 +58,7 @@ fun LevelOptionsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(
-                            R.string.level_options_title
-                        )
-                    )
-                },
+            CompactActionsBar(
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -197,13 +190,6 @@ fun LevelOptionsScreen(
             onDismissRequest = {
                 showDisplayTypeDialog = false
             },
-            title = {
-                Text(
-                    text = stringResource(
-                        R.string.level_info_type
-                    )
-                )
-            },
             text = {
                 Column {
                     LevelDisplayType.entries.forEach { type ->
@@ -248,13 +234,6 @@ fun LevelOptionsScreen(
         AlertDialog(
             onDismissRequest = {
                 showViscosityDialog = false
-            },
-            title = {
-                Text(
-                    text = stringResource(
-                        R.string.level_viscosity_title
-                    )
-                )
             },
             text = {
                 Column {

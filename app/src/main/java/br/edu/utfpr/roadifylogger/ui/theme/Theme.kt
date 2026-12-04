@@ -80,13 +80,44 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainer = Color(0xFF232128)
 )
 
+private val OledColorScheme = darkColorScheme(
+    primary = Color(0xFFFFFFFF),
+    onPrimary = Color(0xFF000000),
+    primaryContainer = Color(0xFF303030),
+    onPrimaryContainer = Color(0xFFFFFFFF),
+    secondary = Color(0xFFCCCCCC),
+    onSecondary = Color(0xFF000000),
+    secondaryContainer = Color(0xFF242424),
+    onSecondaryContainer = Color(0xFFE6E6E6),
+    tertiary = Color(0xFFBDBDBD),
+    onTertiary = Color(0xFF000000),
+    tertiaryContainer = Color(0xFF303030),
+    onTertiaryContainer = Color(0xFFFFFFFF),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color.Black,
+    onBackground = Color.White,
+    surface = Color.Black,
+    onSurface = Color.White,
+    surfaceVariant = Color(0xFF181818),
+    onSurfaceVariant = Color(0xFFD0D0D0),
+    outline = Color(0xFF777777),
+    outlineVariant = Color(0xFF333333),
+    surfaceContainer = Color(0xFF101010),
+    surfaceContainerHigh = Color(0xFF1A1A1A),
+)
+
 @Composable
 fun RoadifyLoggerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    oledTheme: Boolean = false,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
+        oledTheme -> OledColorScheme
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)

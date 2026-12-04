@@ -34,7 +34,12 @@ class SettingsRepository(database: DatabaseInstance.AppDatabase) {
         temperaturaBateria = true,
         nivelBateria = true,
         barometro = false,
-        magnetometro = false
+        magnetometro = false,
+        protecaoMidiaAtiva = true,
+        limiteTemperaturaMidiaC = 45f,
+        limiteBateriaMidiaPercentual = 15,
+        foto = false,
+        intervaloFotoSegundos = 30,
     )
 
     private val _configuration = MutableStateFlow(defaultConfig)

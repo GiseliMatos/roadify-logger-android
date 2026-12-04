@@ -1,4 +1,3 @@
-
 package br.edu.utfpr.roadifylogger.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -86,6 +85,7 @@ fun ConfiguracoesScreen(
     var deviceExpanded by rememberSaveable { mutableStateOf(false) }
     var vehicleExpanded by rememberSaveable { mutableStateOf(false) }
     var samplingExpanded by rememberSaveable { mutableStateOf(false) }
+    var appSettingsExpanded by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(initialSection, state.isLoading) {
         val section = initialSection ?: return@LaunchedEffect
@@ -117,6 +117,16 @@ fun ConfiguracoesScreen(
                 .toFloatOrNull() == null
         }
     }
+    val mediaTemperatureLimit = state.limiteTemperaturaMidiaC
+        .replace(",", ".").toFloatOrNull()
+    val isMediaTemperatureLimitError = state.protecaoMidiaAtiva &&
+            (mediaTemperatureLimit == null || mediaTemperatureLimit !in 30f..60f)
+    val mediaBatteryLimit = state.limiteBateriaMidiaPercentual.toIntOrNull()
+    val isMediaBatteryLimitError = state.protecaoMidiaAtiva &&
+            (mediaBatteryLimit == null || mediaBatteryLimit !in 1..100)
+    val photoInterval = state.intervaloFotoSegundos.toIntOrNull()
+    val isPhotoIntervalError = state.foto &&
+            (photoInterval == null || photoInterval !in 1..3600)
 
     LaunchedEffect(state.mensagemFeedback) {
         state.mensagemFeedback?.let { mensagem ->
@@ -141,7 +151,9 @@ fun ConfiguracoesScreen(
                         onClick = {
                             onEvent(ConfiguracoesEvent.Salvar)
                         },
-                        enabled = !state.isLoading && !isQuilometragemError,
+                        enabled = !state.isLoading && !isQuilometragemError &&
+                                !isMediaTemperatureLimitError && !isMediaBatteryLimitError &&
+                                !isPhotoIntervalError,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -196,23 +208,8 @@ fun ConfiguracoesScreen(
                 }
             }
         },
-        topBar = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .height(42.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_form_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-    ) { paddingValues ->
+
+        ) { paddingValues ->
         if (state.isLoading && state.marcaSmartphone.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -412,6 +409,41 @@ fun ConfiguracoesScreen(
                     )
 
                     SensorToggleItem(
+                        title = stringResource(R.string.settings_media_photo_title),
+                        description = stringResource(R.string.settings_media_photo_desc),
+                        checked = state.foto,
+                        onCheckedChange = {
+                            onEvent(ConfiguracoesEvent.Foto(it))
+                        }
+                    )
+
+                    if (state.foto) {
+                        SensorToggleItem(
+                            title = stringResource(R.string.settings_media_auto_photo_title),
+                            description = stringResource(R.string.settings_media_auto_photo_desc),
+                            checked = state.fotoAutomaticaAtiva,
+                            onCheckedChange = { onEvent(ConfiguracoesEvent.FotoAutomatica(it)) },
+                        )
+                    }
+
+                    if (state.foto && state.fotoAutomaticaAtiva) {
+                        StyledFormField(
+                            label = stringResource(R.string.settings_media_photo_interval),
+                            value = state.intervaloFotoSegundos,
+                            onValueChange = { input ->
+                                onEvent(
+                                    ConfiguracoesEvent.IntervaloFotoChanged(
+                                        input.filter { it.isDigit() }
+                                    )
+                                )
+                            },
+                            keyboardType = KeyboardType.Number,
+                            isError = isPhotoIntervalError,
+                            errorMessage = stringResource(R.string.settings_media_photo_interval_error)
+                        )
+                    }
+
+                    SensorToggleItem(
                         title = stringResource(
                             R.string.sensor_microphone_title
                         ),
@@ -423,6 +455,41 @@ fun ConfiguracoesScreen(
                             onEvent(ConfiguracoesEvent.Microfone(it))
                         }
                     )
+
+                    HorizontalDivider()
+
+                    SensorToggleItem(
+                        title = stringResource(R.string.settings_media_protection_title),
+                        description = stringResource(R.string.settings_media_protection_desc),
+                        checked = state.protecaoMidiaAtiva,
+                        onCheckedChange = {
+                            onEvent(ConfiguracoesEvent.ProtecaoMidiaAtiva(it))
+                        }
+                    )
+
+                    if (state.protecaoMidiaAtiva) {
+                        StyledFormField(
+                            label = stringResource(R.string.settings_media_temperature_limit),
+                            value = state.limiteTemperaturaMidiaC,
+                            onValueChange = {
+                                onEvent(ConfiguracoesEvent.LimiteTemperaturaMidiaChanged(it))
+                            },
+                            keyboardType = KeyboardType.Decimal,
+                            isError = isMediaTemperatureLimitError,
+                            errorMessage = stringResource(R.string.settings_media_temperature_limit_error)
+                        )
+
+                        StyledFormField(
+                            label = stringResource(R.string.settings_media_battery_limit),
+                            value = state.limiteBateriaMidiaPercentual,
+                            onValueChange = {
+                                onEvent(ConfiguracoesEvent.LimiteBateriaMidiaChanged(it))
+                            },
+                            keyboardType = KeyboardType.Number,
+                            isError = isMediaBatteryLimitError,
+                            errorMessage = stringResource(R.string.settings_media_battery_limit_error)
+                        )
+                    }
                 }
 
                 // DISPOSITIVO
@@ -704,6 +771,15 @@ fun ConfiguracoesScreen(
                         keyboardType = KeyboardType.Number
                     )
                 }
+
+                ExpandableConfigSection(
+                    title = stringResource(R.string.app_settings_title),
+                    icon = Icons.Default.Smartphone,
+                    expanded = appSettingsExpanded,
+                    onExpandedChange = { appSettingsExpanded = !appSettingsExpanded },
+                ) {
+                    AppPreferencesSection()
+                }
             }
         }
     }
@@ -888,6 +964,8 @@ private fun SensorToggleItem(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+
+        Spacer(Modifier.width(16.dp))
 
         Switch(
             checked = checked,

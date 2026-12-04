@@ -2,17 +2,22 @@ package br.edu.utfpr.roadifylogger.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import br.edu.utfpr.roadifylogger.R
+import br.edu.utfpr.roadifylogger.data.model.RoutePoint
 import androidx.compose.ui.viewinterop.AndroidView
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Polyline
+import org.osmdroid.views.overlay.Marker
 
 @Composable
 fun OsmRouteMap(
-    points: List<Pair<Double, Double>>,
+    points: List<RoutePoint>,
     modifier: Modifier = Modifier
 ) {
+    val markerTitle = stringResource(R.string.summary_map_marker)
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
@@ -26,7 +31,7 @@ fun OsmRouteMap(
             mapView.overlays.clear()
 
             if (points.isNotEmpty()) {
-                val geoPoints = points.map { GeoPoint(it.first, it.second) }
+                val geoPoints = points.map { GeoPoint(it.latitude, it.longitude) }
 
                 // Draw the route polyline
                 val polyline = Polyline().apply {
@@ -35,6 +40,15 @@ fun OsmRouteMap(
                     outlinePaint.strokeWidth = 12f
                 }
                 mapView.overlays.add(polyline)
+
+                points.filter { it.isMarked }.forEach { point ->
+                    val marker = Marker(mapView).apply {
+                        position = GeoPoint(point.latitude, point.longitude)
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                        title = markerTitle
+                    }
+                    mapView.overlays.add(marker)
+                }
 
                 // Center map on the middle point of the route and zoom in
                 val centerPoint = geoPoints[geoPoints.size / 2]

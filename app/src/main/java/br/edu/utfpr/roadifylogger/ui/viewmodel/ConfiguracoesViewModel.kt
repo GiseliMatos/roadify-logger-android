@@ -44,16 +44,22 @@ class ConfiguracoesViewModel(
                             },
                         taxaGpsMs = config.taxaGpsMs,
                         taxaSensoresHz = config.taxaSensoresHz,
+                        intervaloFotoSegundos = config.intervaloFotoSegundos.toString(),
                         dataCriacao = config.dataCriacao,
                         acelerometro = config.acelerometro,
                         giroscopio = config.giroscopio,
                         gps = config.gps,
                         camera = config.camera,
+                        foto = config.foto,
+                        fotoAutomaticaAtiva = config.fotoAutomaticaAtiva,
                         microfone = config.microfone,
                         temperaturaBateria = config.temperaturaBateria,
                         nivelBateria = config.nivelBateria,
                         barometro = config.barometro,
                         magnetometro = config.magnetometro,
+                        protecaoMidiaAtiva = config.protecaoMidiaAtiva,
+                        limiteTemperaturaMidiaC = config.limiteTemperaturaMidiaC.toString(),
+                        limiteBateriaMidiaPercentual = config.limiteBateriaMidiaPercentual.toString(),
                     )
                 }
             }
@@ -129,6 +135,15 @@ class ConfiguracoesViewModel(
                     it.copy(camera = event.camera)
                 }
 
+            is ConfiguracoesEvent.FotoAutomatica ->
+                _uiState.update { it.copy(fotoAutomaticaAtiva = event.ativa) }
+
+            is ConfiguracoesEvent.Foto ->
+                _uiState.update { it.copy(foto = event.foto) }
+
+            is ConfiguracoesEvent.IntervaloFotoChanged ->
+                _uiState.update { it.copy(intervaloFotoSegundos = event.intervaloSegundos) }
+
             is ConfiguracoesEvent.Microfone ->
                 _uiState.update {
                     it.copy(microfone = event.microfone)
@@ -155,6 +170,15 @@ class ConfiguracoesViewModel(
                 _uiState.update {
                     it.copy(magnetometro = event.magnetometro)
                 }
+
+            is ConfiguracoesEvent.ProtecaoMidiaAtiva ->
+                _uiState.update { it.copy(protecaoMidiaAtiva = event.ativa) }
+
+            is ConfiguracoesEvent.LimiteTemperaturaMidiaChanged ->
+                _uiState.update { it.copy(limiteTemperaturaMidiaC = event.temperatura) }
+
+            is ConfiguracoesEvent.LimiteBateriaMidiaChanged ->
+                _uiState.update { it.copy(limiteBateriaMidiaPercentual = event.bateria) }
 
             is ConfiguracoesEvent.MensagemExibida ->
                 _uiState.update {
@@ -186,11 +210,19 @@ class ConfiguracoesViewModel(
                     giroscopio = state.giroscopio,
                     gps = state.gps,
                     camera = state.camera,
+                    foto = state.foto,
+                    intervaloFotoSegundos = state.intervaloFotoSegundos.toIntOrNull() ?: 30,
+                    fotoAutomaticaAtiva = state.fotoAutomaticaAtiva,
                     microfone = state.microfone,
                     temperaturaBateria = state.temperaturaBateria,
                     nivelBateria = state.nivelBateria,
                     barometro = state.barometro,
-                    magnetometro = state.magnetometro
+                    magnetometro = state.magnetometro,
+                    protecaoMidiaAtiva = state.protecaoMidiaAtiva,
+                    limiteTemperaturaMidiaC = state.limiteTemperaturaMidiaC
+                        .replace(",", ".").toFloatOrNull() ?: 45f,
+                    limiteBateriaMidiaPercentual = state.limiteBateriaMidiaPercentual
+                        .toIntOrNull() ?: 15,
                 )
 
                 viewModelScope.launch {
