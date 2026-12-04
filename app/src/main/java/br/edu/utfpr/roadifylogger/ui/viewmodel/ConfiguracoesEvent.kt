@@ -19,6 +19,9 @@ sealed class ConfiguracoesEvent {
     data class NivelBateria(val nivelBateria: Boolean) : ConfiguracoesEvent()
     data class Barometro(val barometro: Boolean) : ConfiguracoesEvent()
     data class Magnetometro(val magnetometro: Boolean) : ConfiguracoesEvent()
+    data class ProtecaoMidiaAtiva(val ativa: Boolean) : ConfiguracoesEvent()
+    data class LimiteTemperaturaMidiaChanged(val temperatura: String) : ConfiguracoesEvent()
+    data class LimiteBateriaMidiaChanged(val bateria: String) : ConfiguracoesEvent()
     data object Salvar : ConfiguracoesEvent()
     data object MensagemExibida : ConfiguracoesEvent()
 }

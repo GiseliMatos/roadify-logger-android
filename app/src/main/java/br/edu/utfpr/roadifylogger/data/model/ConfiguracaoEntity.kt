@@ -25,4 +25,7 @@ data class ConfiguracaoEntity(
     val nivelBateria: Boolean,
     val barometro: Boolean,
     val magnetometro: Boolean = false,
+    val protecaoMidiaAtiva: Boolean = true,
+    val limiteTemperaturaMidiaC: Float = 45f,
+    val limiteBateriaMidiaPercentual: Int = 15,
 )

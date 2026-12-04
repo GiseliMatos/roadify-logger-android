@@ -224,6 +224,8 @@ fun RoadifyLoggerApp(
                                             container.motionSensorRepository,
                                         recordingRepository =
                                             container.recordingRepository,
+                                        settingsRepository =
+                                            container.settingsRepository,
                                     )
                                 }
                             }

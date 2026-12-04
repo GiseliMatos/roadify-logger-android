@@ -165,11 +165,10 @@ fun SensorDetailScreen(
                                         scaleFloor = scaleFloorFor(state.kind)
                                     )
                                     Text(
-                                        "${state.history.size} ${
-                                            stringResource(
-                                                R.string.sensor_detail_samples
-                                            )
-                                        }",
+                                        stringResource(
+                                            R.string.sensor_detail_sampling_rate,
+                                            state.sensorSamplingRateHz,
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         modifier = Modifier.padding(top = 6.dp),
                                     )

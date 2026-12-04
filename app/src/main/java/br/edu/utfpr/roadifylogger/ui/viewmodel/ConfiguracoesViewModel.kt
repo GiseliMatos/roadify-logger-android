@@ -54,6 +54,9 @@ class ConfiguracoesViewModel(
                         nivelBateria = config.nivelBateria,
                         barometro = config.barometro,
                         magnetometro = config.magnetometro,
+                        protecaoMidiaAtiva = config.protecaoMidiaAtiva,
+                        limiteTemperaturaMidiaC = config.limiteTemperaturaMidiaC.toString(),
+                        limiteBateriaMidiaPercentual = config.limiteBateriaMidiaPercentual.toString(),
                     )
                 }
             }
@@ -156,6 +159,15 @@ class ConfiguracoesViewModel(
                     it.copy(magnetometro = event.magnetometro)
                 }
 
+            is ConfiguracoesEvent.ProtecaoMidiaAtiva ->
+                _uiState.update { it.copy(protecaoMidiaAtiva = event.ativa) }
+
+            is ConfiguracoesEvent.LimiteTemperaturaMidiaChanged ->
+                _uiState.update { it.copy(limiteTemperaturaMidiaC = event.temperatura) }
+
+            is ConfiguracoesEvent.LimiteBateriaMidiaChanged ->
+                _uiState.update { it.copy(limiteBateriaMidiaPercentual = event.bateria) }
+
             is ConfiguracoesEvent.MensagemExibida ->
                 _uiState.update {
                     it.copy(mensagemFeedback = null)
@@ -190,7 +202,12 @@ class ConfiguracoesViewModel(
                     temperaturaBateria = state.temperaturaBateria,
                     nivelBateria = state.nivelBateria,
                     barometro = state.barometro,
-                    magnetometro = state.magnetometro
+                    magnetometro = state.magnetometro,
+                    protecaoMidiaAtiva = state.protecaoMidiaAtiva,
+                    limiteTemperaturaMidiaC = state.limiteTemperaturaMidiaC
+                        .replace(",", ".").toFloatOrNull() ?: 45f,
+                    limiteBateriaMidiaPercentual = state.limiteBateriaMidiaPercentual
+                        .toIntOrNull() ?: 15,
                 )
 
                 viewModelScope.launch {

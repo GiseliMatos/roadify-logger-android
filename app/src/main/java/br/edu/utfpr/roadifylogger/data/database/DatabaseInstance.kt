@@ -14,7 +14,7 @@ import br.edu.utfpr.roadifylogger.data.model.ConfiguracaoEntity
 class DatabaseInstance {
     @Database(
         entities = [ConfiguracaoEntity::class, ColetaEntity::class],
-        version = 2,
+        version = 3,
         exportSchema = false
     )
     abstract class AppDatabase : RoomDatabase() {
@@ -32,7 +32,7 @@ class DatabaseInstance {
                         context.applicationContext,
                         AppDatabase::class.java,
                         "medicao_sensores_db"
-                    ).addMigrations(MIGRATION_1_2).build()
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
                     INSTANCE = instance
                     instance
                 }
@@ -42,6 +42,20 @@ class DatabaseInstance {
                 override fun migrate(database: SupportSQLiteDatabase) {
                     database.execSQL(
                         "ALTER TABLE configuracao ADD COLUMN magnetometro INTEGER NOT NULL DEFAULT 0",
+                    )
+                }
+            }
+
+            private val MIGRATION_2_3 = object : Migration(2, 3) {
+                override fun migrate(database: SupportSQLiteDatabase) {
+                    database.execSQL(
+                        "ALTER TABLE configuracao ADD COLUMN protecaoMidiaAtiva INTEGER NOT NULL DEFAULT 1",
+                    )
+                    database.execSQL(
+                        "ALTER TABLE configuracao ADD COLUMN limiteTemperaturaMidiaC REAL NOT NULL DEFAULT 45.0",
+                    )
+                    database.execSQL(
+                        "ALTER TABLE configuracao ADD COLUMN limiteBateriaMidiaPercentual INTEGER NOT NULL DEFAULT 15",
                     )
                 }
             }

@@ -19,6 +19,7 @@
     <string name="dashboard_grant_permission">Conceder permissão</string>
     <string name="sensor_detail_title">Visualizar Sensor</string>
     <string name="sensor_detail_samples">Amostras</string>
+    <string name="sensor_detail_sampling_rate">Amostragem configurada: %1$d Hz</string>
     <string name="sensor_detail_description_title">Descrição</string>
     <string name="sensor_detail_accel_description">Mede a aceleração no sistema de coordenadas do dispositivo. A influência da gravidade foi removida pelo sistema operacional, não por este app. Quando disponível, um arquivo adicional chamado Aceleração Total é gravado, contendo a soma da aceleração linear e do vetor de aceleração gravitacional.</string>
     <string name="sensor_detail_gyro_description">Mede a taxa de rotação do dispositivo em torno de cada um dos três eixos físicos (x, y e z), em radianos por segundo.</string>
@@ -187,6 +188,12 @@
     <string name="settings_media_camera_title">Câmera (Vídeo/Foto)</string>
     <string name="settings_media_camera_desc">Captura visual da rota</string>
     <string name="settings_media_microphone_desc">Nível de ruído ambiente (dB)</string>
+    <string name="settings_media_protection_title">Proteção de câmera e microfone</string>
+    <string name="settings_media_protection_desc">Interrompe as gravações de mídia quando o aparelho aquece ou a bateria fica baixa.</string>
+    <string name="settings_media_temperature_limit">Temperatura máxima da bateria (°C)</string>
+    <string name="settings_media_battery_limit">Bateria mínima (%)</string>
+    <string name="settings_media_temperature_limit_error">Informe uma temperatura entre 30 e 60 °C.</string>
+    <string name="settings_media_battery_limit_error">Informe um nível de bateria entre 1% e 100%.</string>
     <string name="settings_device_title">Dispositivo</string>
     <string name="settings_device_subtitle">Informações do smartphone e posição de montagem.</string>
     <string name="settings_smartphone_brand">Marca do smartphone</string>
@@ -245,6 +252,8 @@
     <string name="sensor_info_min_delay">atraso mínimo (µs): %1$d</string>
     <string name="sensor_info_power">consumo: %1$s mA</string>
     <string name="error_video_overheat">Vídeo interrompido para proteger o aparelho de superaquecimento.</string>
+    <string name="error_media_protection">Câmera e microfone interrompidos para proteger o aparelho.</string>
+    <string name="error_media_protection_start">Câmera e microfone não foram iniciados porque o limite de proteção foi atingido.</string>
     <string name="error_recording_create_folder">Não foi possível criar a pasta de gravação.</string>
     <string name="error_recording_create_files">Não foi possível criar os arquivos de gravação.</string>
     <string name="error_recording_database_start">Não foi possível registrar a coleta no banco.</string>

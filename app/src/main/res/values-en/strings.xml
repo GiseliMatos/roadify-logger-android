@@ -19,6 +19,7 @@
     <string name="dashboard_grant_permission">Grant permission</string>
     <string name="sensor_detail_title">Sensor details</string>
     <string name="sensor_detail_samples">Samples</string>
+    <string name="sensor_detail_sampling_rate">Configured sampling rate: %1$d Hz</string>
     <string name="sensor_detail_description_title">Description</string>
     <string name="sensor_detail_accel_description">Measures acceleration in the device coordinate system. Gravity is removed by the operating system, not by this app. When available, an additional file named Total Acceleration is recorded, containing the sum of linear acceleration and the gravitational acceleration vector.</string>
     <string name="sensor_detail_gyro_description">Measures the device rotation rate around each of its three physical axes (x, y and z), in radians per second.</string>
@@ -183,6 +184,12 @@
     <string name="settings_media_camera_title">Camera (Video/Photo)</string>
     <string name="settings_media_camera_desc">Visual capture of the route</string>
     <string name="settings_media_microphone_desc">Ambient noise level (dB)</string>
+    <string name="settings_media_protection_title">Camera and microphone protection</string>
+    <string name="settings_media_protection_desc">Stops media recordings when the device overheats or the battery is low.</string>
+    <string name="settings_media_temperature_limit">Maximum battery temperature (°C)</string>
+    <string name="settings_media_battery_limit">Minimum battery level (%)</string>
+    <string name="settings_media_temperature_limit_error">Enter a temperature between 30 and 60 °C.</string>
+    <string name="settings_media_battery_limit_error">Enter a battery level between 1% and 100%.</string>
     <string name="settings_device_title">Device</string>
     <string name="settings_device_subtitle">Smartphone information and mounting position.</string>
     <string name="settings_smartphone_brand">Phone brand</string>
@@ -241,6 +248,8 @@
     <string name="sensor_info_min_delay">min delay (µs): %1$d</string>
     <string name="sensor_info_power">power use: %1$s mA</string>
     <string name="error_video_overheat">Video stopped to protect the device from overheating.</string>
+    <string name="error_media_protection">Camera and microphone stopped to protect the device.</string>
+    <string name="error_media_protection_start">Camera and microphone were not started because the protection limit was reached.</string>
     <string name="error_recording_create_folder">Unable to create recording folder.</string>
     <string name="error_recording_create_files">Unable to create recording files.</string>
     <string name="error_recording_database_start">Unable to save the recording to the database.</string>
