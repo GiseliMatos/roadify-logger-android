@@ -14,6 +14,19 @@
     <string name="dashboard_stop_recording">Interromper Gravação</string>
     <string name="dashboard_start_recording">Iniciar Gravação</string>
     <string name="dashboard_add_note">Adicionar Nota/Marcador</string>
+    <string name="dashboard_marker_queued">Marcação será associada à próxima posição GPS válida.</string>
+    <string name="error_marker_gps_unavailable">Ative o GPS e a permissão de localização para adicionar uma marcação.</string>
+    <string name="dashboard_take_photo">Tirar foto</string>
+    <string name="dashboard_photo_saved">Foto salva na coleta.</string>
+    <string name="voice_permission_needed">Permita o acesso ao microfone para usar os comandos de voz.</string>
+    <string name="voice_recognition_unavailable">O reconhecimento de voz não está disponível neste aparelho.</string>
+    <string name="voice_commands_enable">Ativar comandos de voz</string>
+    <string name="voice_commands_disable">Desativar comandos de voz</string>
+    <string name="voice_command_help">Diga “Rota” e depois “iniciar”, “parar”, “foto” ou “marcar”.</string>
+    <string name="voice_notification_waiting">Comandos de voz ativos. Diga “Rota, iniciar” para começar.</string>
+    <string name="error_audio_sensor_voice_priority">O áudio ambiente não está sendo gravado enquanto os comandos de voz estão ativos. GPS e demais sensores continuam gravando.</string>
+    <string name="error_recording_photo">Não foi possível tirar a foto. Verifique a câmera, a permissão e o espaço disponível.</string>
+    <string name="summary_map_marker">Marcação da coleta</string>
     <string name="dashboard_gps_waiting">Aguardando sinal de GPS…</string>
     <string name="dashboard_location_permission_needed">A permissão de localização é necessária para registrar os dados de GPS.</string>
     <string name="dashboard_grant_permission">Conceder permissão</string>
@@ -123,7 +136,7 @@
     <string name="settings_barometer_desc">Pressão atmosférica e altitude estimada</string>
     <string name="sensor_detail_mag_description">Mede o campo magnético ambiente nos três eixos do dispositivo, em microtesla (µT). Usado para estimar o rumo em relação ao norte magnético.</string>
     <string name="sensor_detail_units_mag_body">Reporta em µT (microtesla). O rumo mostrado no painel é uma estimativa sem compensação de inclinação e pode variar perto de objetos metálicos ou eletrônicos.</string>
-    <string name="sensor_camera_title">Câmera</string>
+    <string name="sensor_camera_title">Câmera (Vídeo)</string>
     <string name="sensor_camera_status">Pré-visualização ativa em perfil HD econômico. A gravação começa junto com o botão principal.</string>
     <string name="sensor_camera_recording">Gravando vídeo…</string>
     <string name="sensor_camera_permission_needed">Conceda acesso à câmera para pré-visualizar e gravar vídeo.</string>
@@ -184,16 +197,25 @@
     <string name="settings_battery_thermal_desc">Monitoramento térmico do dispositivo</string>
     <string name="settings_battery_charge_desc">Percentual de carga do sistema</string>
     <string name="settings_media_title">Mídia e captura</string>
-    <string name="settings_media_subtitle">Configure câmera e microfone.</string>
-    <string name="settings_media_camera_title">Câmera (Vídeo/Foto)</string>
-    <string name="settings_media_camera_desc">Captura visual da rota</string>
+    <string name="settings_media_subtitle">Configure vídeo, fotos e microfone.</string>
+    <string name="settings_media_camera_title">Câmera (Vídeo)</string>
+    <string name="settings_media_camera_desc">Grava vídeo da rota</string>
+    <string name="settings_media_photo_title">Foto</string>
+    <string name="settings_media_photo_desc">Habilita fotos manuais e periódicas durante a coleta.</string>
+    <string name="settings_media_photo_interval">Intervalo entre fotos (segundos)</string>
+    <string name="settings_media_photo_interval_error">Informe um intervalo entre 1 e 3600 segundos.</string>
+    <string name="sensor_photo_active">Captura de fotos habilitada.</string>
+    <string name="sensor_photo_idle">As fotos serão capturadas durante uma coleta.</string>
+    <string name="sensor_detail_photo_description">Salva fotos na pasta da coleta, manualmente ou no intervalo configurado.</string>
+    <string name="sensor_detail_units_photo_body">As fotos são arquivos JPG associados à coleta.</string>
+    <string name="sensor_detail_photo_note">A captura exige permissão da câmera e pelo menos 10 MB de espaço livre.</string>
     <string name="settings_media_microphone_desc">Nível de ruído ambiente (dB)</string>
-    <string name="settings_media_protection_title">Proteção de câmera e microfone</string>
-    <string name="settings_media_protection_desc">Interrompe as gravações de mídia quando o aparelho aquece ou a bateria fica baixa.</string>
+    <string name="settings_media_protection_title">Proteção de mídia</string>
+    <string name="settings_media_protection_desc">Interrompe capturas de câmera, fotos e microfone quando o aparelho aquece ou a bateria fica baixa.</string>
     <string name="settings_media_temperature_limit">Temperatura máxima da bateria (°C)</string>
     <string name="settings_media_battery_limit">Bateria mínima (%)</string>
     <string name="settings_media_temperature_limit_error">Informe uma temperatura entre 30 e 60 °C.</string>
-    <string name="settings_media_battery_limit_error">Informe um nível de bateria entre 1% e 100%.</string>
+    <string name="settings_media_battery_limit_error" formatted="false">Informe um nível de bateria entre 1% e 100%.</string>
     <string name="settings_device_title">Dispositivo</string>
     <string name="settings_device_subtitle">Informações do smartphone e posição de montagem.</string>
     <string name="settings_smartphone_brand">Marca do smartphone</string>
@@ -259,6 +281,8 @@
     <string name="error_recording_database_start">Não foi possível registrar a coleta no banco.</string>
     <string name="error_recording_audio">Não foi possível iniciar a gravação de áudio.</string>
     <string name="error_recording_video">Não foi possível iniciar a gravação de vídeo. Verifique a câmera e o espaço livre.</string>
+    <string name="error_recording_video_interrupted">A câmera encerrou o vídeo antes do fim da coleta. Verifique a temperatura, o espaço livre e se o app permaneceu em primeiro plano.</string>
+    <string name="error_camera_background_unavailable">A câmera não pôde ser preparada para continuar em segundo plano. Mantenha o app aberto durante fotos ou vídeo.</string>
     <string name="error_recording_video_hot">O vídeo não foi iniciado porque a bateria está muito quente.</string>
     <string name="error_recording_database_end">Não foi possível finalizar a coleta no banco.</string>
     <string name="error_recording_save_file">Erro ao salvar arquivo: %1$s</string>
@@ -283,4 +307,37 @@
     <string name="sensor_info_version">versão: %1$d</string>
     <string name="sensor_info_resolution">resolução: %1$s</string>
     <string name="sensor_unit_degrees_short">°</string>
+    <string name="nav_drive_dashboard">Dashboard</string>
+    <string name="drive_average">MÉDIA</string>
+    <string name="drive_distance">PERCURSO</string>
+    <string name="drive_duration">TEMPO DE COLETA</string>
+    <string name="drive_current_speed">VELOCIDADE ATUAL</string>
+    <string name="drive_average_speed">VELOCIDADE MÉDIA</string>
+    <string name="drive_session">COLETA</string>
+    <string name="drive_speed">VELOCIDADE</string>
+    <string name="drive_no_signal">SEM SINAL</string>
+    <string name="drive_gps">GPS</string>
+    <string name="drive_position">Posição atual</string>
+    <string name="drive_enable_gps">Aguardando GPS · Ativar localização</string>
+    <string name="drive_attribution">© OpenStreetMap contributors</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_km">km</string>
+    <string name="drive_speed_accessibility">%1$d km/h</string>
+    <string name="drive_distance_value">%1$.2f km</string>
+    <string name="format_distance_m" formatted="false">%.2f m</string>
+    <string name="format_speed_kmh" formatted="false">%.1f km/h</string>
+    <string name="format_distance_km" formatted="false">%.1f km</string>
+    <string name="app_settings_title">Aplicativo</string>
+    <string name="app_settings_theme">Tema</string>
+    <string name="app_settings_language">Idioma</string>
+    <string name="app_settings_system">Usar o sistema</string>
+    <string name="app_settings_light">Claro</string>
+    <string name="app_settings_dark">Escuro</string>
+    <string name="app_language_portuguese">Português</string>
+    <string name="app_language_english">English</string>
+    <string name="app_language_spanish">Español</string>
+    <string name="app_settings_auto_save">Estas preferências são aplicadas e salvas automaticamente.</string>
+    <string name="app_settings_oled">Preto e branco (OLED)</string>
+    <string name="settings_media_auto_photo_title">Fotos automáticas a cada intervalo a cada intervalo</string>
+    <string name="settings_media_auto_photo_desc">Desative para tirar fotos somente manualmente.</string>
 </resources>

@@ -27,6 +27,7 @@ data class SensorDetailUiState(
     val microphoneAmplitude: Int = 0,
     val isRecordingAudio: Boolean = false,
     val isRecordingVideo: Boolean = false,
+    val isPhotoActive: Boolean = false,
     val battery: BatteryStatus = BatteryStatus(),
     val isAvailable: Boolean = true,
     val hardwareInfo: HardwareInfo? = null,
@@ -96,6 +97,9 @@ class SensorDetailViewModel(
                     )
                     SensorKind.GPS -> _state.value.copy(gps = recording.gps)
                     SensorKind.CAMERA -> _state.value.copy(isRecordingVideo = recording.isRecordingVideo)
+                    SensorKind.PHOTO -> _state.value.copy(
+                        isPhotoActive = SensorKind.PHOTO in recording.activeSensors,
+                    )
                     SensorKind.MICROPHONE -> _state.value.copy(
                         microphoneAmplitude = recording.micAmplitude,
                         isRecordingAudio = recording.isRecordingAudio,

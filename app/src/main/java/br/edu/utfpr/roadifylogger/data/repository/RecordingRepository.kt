@@ -14,12 +14,16 @@ import br.edu.utfpr.roadifylogger.data.model.PressureSample
 import br.edu.utfpr.roadifylogger.data.model.SensorKind
 import br.edu.utfpr.roadifylogger.data.model.enabledSensors
 import br.edu.utfpr.roadifylogger.data.service.RecordingService
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.text.SimpleDateFormat
+import java.util.ArrayDeque
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.atan2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +35,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -49,13 +55,15 @@ private const val ACC_CSV_HEADER = "x;y;z;date\n"
 private const val GYRO_CSV_HEADER = "x;y;z;date\n"
 private const val MAG_CSV_HEADER = "x;y;z;date\n"
 private const val BARO_CSV_HEADER = "pressure_hpa;altitude_m;date\n"
-private const val GPS_CSV_HEADER = "lat;lon;date\n"
+private const val GPS_CSV_HEADER = "lat;lon;marcacao;date;photos\n"
 private const val BAT_LEVEL_CSV_HEADER = "level_percent;date\n"
 private const val BAT_TEMP_CSV_HEADER = "temperature_c;date\n"
 
 data class RecordingUiState(
     val isRecording: Boolean = false,
     val elapsedSeconds: Long = 0L,
+    val routePoints: List<br.edu.utfpr.roadifylogger.data.model.RoutePoint> = emptyList(),
+    val distanceMeters: Double = 0.0,
     val accel: MotionSample = MotionSample(),
     val gyro: MotionSample = MotionSample(),
     val magnetometer: MotionSample = MotionSample(),
@@ -98,6 +106,9 @@ class RecordingRepository(
     private val magBuffer = StringBuilder()
     private val baroBuffer = StringBuilder()
     private val gpsBuffer = StringBuilder()
+    private val pendingGpsMarker = AtomicBoolean(false)
+    private val pendingGpsPhotoNames = ArrayDeque<String>()
+    private val pendingGpsPhotoLock = Any()
     private val batLevelBuffer = StringBuilder()
     private val batTempBuffer = StringBuilder()
 
@@ -109,12 +120,17 @@ class RecordingRepository(
     private var batLevelFile: File? = null
     private var batTempFile: File? = null
     private var sessionStartMs = 0L
+    private var currentSessionDirectory: File? = null
+    private var recordingServiceStarted = false
+    private var voiceCommandsEnabled = false
+    private var audioCaptureSuppressedForVoice = false
     private var coletaId: Long? = null
 
     private var gpsJob: Job? = null
     private var flushJob: Job? = null
     private var elapsedJob: Job? = null
     private var micAmplitudeJob: Job? = null
+    private var photoIntervalJob: Job? = null
     private var livePreviewStarted = false
     private var mediaProtectionEnabled = true
     private var mediaTemperatureLimitC = 45f
@@ -208,12 +224,28 @@ class RecordingRepository(
     }
 
     fun startGpsPreviewIfPermitted() {
-        if (gpsJob != null || !locationRepository.hasLocationPermission()) return
+        if (gpsJob?.isActive == true || !locationRepository.hasLocationPermission()) return
         gpsJob = locationRepository.observe(gpsSamplingIntervalMs)
+            .retryWhen { error, attempt ->
+                Log.w(TAG, "Retrying location subscription", error)
+                delay(((attempt + 1).coerceAtMost(5)) * 2000L)
+                locationRepository.hasLocationPermission()
+            }
+            .catch { error -> Log.e(TAG, "Location subscription stopped", error) }
             .onEach { fix ->
                 _state.update {
                     val wasInitialGpsNull = it.gps == null && it.isRecording
-                    val updated = it.copy(gps = fix, hasLocationFix = true)
+                    val tracking = it.isRecording && SensorKind.GPS in it.activeSensors
+                    val previous = it.routePoints.lastOrNull()
+                    val distance = FloatArray(1)
+                    if (tracking && previous != null && fix.speedMps > 0f &&
+                        (it.gps?.speedMps ?: 0f) > 0f) {
+                        android.location.Location.distanceBetween(previous.latitude, previous.longitude,
+                            fix.latitude, fix.longitude, distance)
+                    }
+                    val updated = it.copy(gps = fix, hasLocationFix = true,
+                        routePoints = if (tracking) it.routePoints + br.edu.utfpr.roadifylogger.data.model.RoutePoint(fix.latitude, fix.longitude) else it.routePoints,
+                        distanceMeters = it.distanceMeters + if (tracking) distance[0] else 0f)
 
                     if (wasInitialGpsNull && coletaId != null) {
                         repoScope.launch(Dispatchers.IO) {
@@ -233,7 +265,9 @@ class RecordingRepository(
                 }
 
                 if (_state.value.isRecording && SensorKind.GPS in _state.value.activeSensors) {
-                    appendGpsRow(fix)
+                    val hasPendingMarker = pendingGpsMarker.getAndSet(false)
+                    val photoNames = consumePendingGpsPhotoNames()
+                    appendGpsRow(fix, marked = hasPendingMarker, photoNames = photoNames)
                 }
             }
             .launchIn(repoScope)
@@ -241,6 +275,11 @@ class RecordingRepository(
 
     suspend fun start(config: ConfiguracaoEntity) {
         if (_state.value.isRecording) return
+
+        pendingGpsMarker.set(false)
+        synchronized(pendingGpsPhotoLock) { pendingGpsPhotoNames.clear() }
+        currentSessionDirectory = null
+        audioCaptureSuppressedForVoice = false
 
         mediaProtectionEnabled = config.protecaoMidiaAtiva
         mediaTemperatureLimitC = config.limiteTemperaturaMidiaC.coerceIn(30f, 60f)
@@ -260,6 +299,7 @@ class RecordingRepository(
             _state.update { it.copy(lastError = appContext.getString(R.string.error_recording_create_folder)) }
             return
         }
+        currentSessionDirectory = dir
 
         val initialGps = _state.value.gps
         val locationName = withContext(Dispatchers.IO) {
@@ -271,6 +311,11 @@ class RecordingRepository(
         }
         val csvBaseName = LocationNameResolver.asFileName(locationName, folderName)
         val enabled = config.enabledSensors
+        val hasMediaEnabled = SensorKind.MICROPHONE in enabled ||
+            SensorKind.CAMERA in enabled ||
+            SensorKind.PHOTO in enabled
+        val mediaProtectionReached = hasMediaEnabled &&
+            isMediaProtectionLimitReached(_state.value.battery)
         if (SensorKind.GPS in enabled) {
             updateGpsSamplingInterval(config.taxaGpsMs)
         }
@@ -307,20 +352,21 @@ class RecordingRepository(
         if (SensorKind.BATTERY_TEMPERATURE in enabled && batTempFile == null) return
 
         val isGpsEnabled = SensorKind.GPS in enabled && locationRepository.hasLocationPermission()
-        if (isGpsEnabled) {
-            val serviceIntent = Intent(appContext, RecordingService::class.java).apply {
-                action = RecordingService.ACTION_START
-            }
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    appContext.startForegroundService(serviceIntent)
-                } else {
-                    appContext.startService(serviceIntent)
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Erro ao iniciar Foreground Service", e)
-            }
-        }
+        val hasMicrophonePermission = audioRepository.hasPermission()
+        val isMicrophoneServiceNeeded = hasMicrophonePermission &&
+            (voiceCommandsEnabled || SensorKind.MICROPHONE in enabled)
+        val cameraCaptureRequested = SensorKind.CAMERA in enabled || SensorKind.PHOTO in enabled
+        val cameraCanStartForeground = ProcessLifecycleOwner.get().lifecycle.currentState
+            .isAtLeast(Lifecycle.State.STARTED)
+        val isCameraServiceNeeded = !mediaProtectionReached && cameraCanStartForeground &&
+            cameraCaptureRequested &&
+            cameraRepository.hasCameraPermission()
+        updateRecordingService(
+            locationActive = isGpsEnabled,
+            microphoneActive = isMicrophoneServiceNeeded,
+            cameraActive = isCameraServiceNeeded,
+            recordingActive = true,
+        )
 
         coletaId = try {
             val configuracaoId = settingsRepository.saveForRecording(config)
@@ -344,6 +390,8 @@ class RecordingRepository(
             it.copy(
                 isRecording = true,
                 elapsedSeconds = 0L,
+                routePoints = emptyList(),
+                distanceMeters = 0.0,
                 activeSensors = enabled,
                 currentFileName = accCsv.name,
                 isRecordingAudio = false,
@@ -365,17 +413,41 @@ class RecordingRepository(
             }
         }
 
-
-        val hasMediaEnabled = SensorKind.MICROPHONE in enabled || SensorKind.CAMERA in enabled
-        val mediaProtectionReached = hasMediaEnabled &&
-            isMediaProtectionLimitReached(_state.value.battery)
         if (mediaProtectionReached) {
             _state.update {
                 it.copy(lastError = appContext.getString(R.string.error_media_protection_start))
             }
         }
 
-        if (SensorKind.MICROPHONE in enabled && !mediaProtectionReached) {
+        if (!mediaProtectionReached && cameraCaptureRequested &&
+            cameraRepository.hasCameraPermission() && !cameraCanStartForeground
+        ) {
+            _state.update {
+                it.copy(lastError = appContext.getString(R.string.error_camera_background_unavailable))
+            }
+        }
+
+        if (isCameraServiceNeeded) {
+            val cameraBackgroundReady = withContext(Dispatchers.Main.immediate) {
+                cameraRepository.beginBackgroundSession()
+            }
+            if (!cameraBackgroundReady) {
+                _state.update {
+                    it.copy(lastError = appContext.getString(R.string.error_camera_background_unavailable))
+                }
+                updateRecordingService(
+                    locationActive = isGpsEnabled,
+                    microphoneActive = isMicrophoneServiceNeeded,
+                    cameraActive = false,
+                    recordingActive = true,
+                )
+            }
+        }
+
+        if (SensorKind.MICROPHONE in enabled && !mediaProtectionReached && voiceCommandsEnabled) {
+            audioCaptureSuppressedForVoice = true
+            _state.update { it.copy(lastError = appContext.getString(R.string.error_audio_sensor_voice_priority)) }
+        } else if (SensorKind.MICROPHONE in enabled && !mediaProtectionReached) {
             val audioStarted = audioRepository.start(File(dir, "audio.m4a"))
             _state.update { it.copy(isRecordingAudio = audioStarted) }
             if (!audioStarted) {
@@ -391,10 +463,48 @@ class RecordingRepository(
         }
 
         if (SensorKind.CAMERA in enabled && !mediaProtectionReached) {
-            val videoStarted = cameraRepository.startRecording(File(dir, "video.mp4"))
+            val videoStarted = cameraRepository.startRecording(File(dir, "video.mp4")) { errorCode ->
+                Log.e(TAG, "Gravação de vídeo encerrada inesperadamente. Código CameraX: $errorCode")
+                if (currentSessionDirectory == dir && _state.value.isRecording) {
+                    _state.update {
+                        it.copy(
+                            isRecordingVideo = false,
+                            lastError = appContext.getString(R.string.error_recording_video_interrupted),
+                        )
+                    }
+                }
+            }
             _state.update { it.copy(isRecordingVideo = videoStarted) }
             if (!videoStarted) {
                 _state.update { it.copy(lastError = appContext.getString(R.string.error_recording_video)) }
+            }
+        }
+
+        if (SensorKind.PHOTO in enabled && config.fotoAutomaticaAtiva && !mediaProtectionReached) {
+            if (!cameraRepository.hasCameraPermission()) {
+                _state.update { it.copy(lastError = appContext.getString(R.string.error_recording_photo)) }
+            }
+            val intervalMs = config.intervaloFotoSegundos.coerceIn(1, 3600) * 1000L
+            val photoFailureReported = AtomicBoolean(false)
+            val reportPhotoFailure = {
+                if (photoFailureReported.compareAndSet(false, true)) {
+                    _state.update {
+                        it.copy(lastError = appContext.getString(R.string.error_recording_photo))
+                    }
+                }
+            }
+            photoIntervalJob = repoScope.launch {
+                while (isActive) {
+                    delay(intervalMs)
+                    if (!_state.value.isRecording) break
+                    val started = withContext(Dispatchers.Main.immediate) {
+                        takePhoto(
+                            onComplete = { succeeded -> if (!succeeded) reportPhotoFailure() },
+                            reportFailure = false,
+                        )
+                    }
+                    if (!started) reportPhotoFailure()
+                }
             }
         }
 
@@ -439,23 +549,33 @@ class RecordingRepository(
         elapsedJob = null
         micAmplitudeJob?.cancel()
         micAmplitudeJob = null
+        photoIntervalJob?.cancel()
+        photoIntervalJob = null
 
         audioRepository.stop()
-        cameraRepository.stopRecording()
+        withContext(Dispatchers.Main.immediate) {
+            cameraRepository.stopRecording()
+            cameraRepository.endBackgroundSession()
+        }
 
         val isGpsEnabled = SensorKind.GPS in _state.value.activeSensors && locationRepository.hasLocationPermission()
-        if (isGpsEnabled) {
-            val stopIntent = Intent(appContext, RecordingService::class.java).apply {
-                action = RecordingService.ACTION_STOP
-            }
-            try {
-                appContext.startService(stopIntent)
-            } catch (e: Exception) {
-                Log.e(TAG, "Erro ao parar Foreground Service", e)
-            }
+        val keepVoiceService = voiceCommandsEnabled && audioRepository.hasPermission()
+        updateRecordingService(
+            locationActive = false,
+            microphoneActive = keepVoiceService,
+            cameraActive = false,
+            recordingActive = false,
+        )
+
+        val remainingPhotoNames = consumePendingGpsPhotoNames()
+        val lastGpsFix = _state.value.gps
+        if (remainingPhotoNames.isNotEmpty() && isGpsEnabled && lastGpsFix != null) {
+            val hasPendingMarker = pendingGpsMarker.getAndSet(false)
+            appendGpsRow(lastGpsFix, marked = hasPendingMarker, photoNames = remainingPhotoNames)
         }
 
         _state.update { it.copy(isRecording = false, isRecordingAudio = false, isRecordingVideo = false, micAmplitude = 0) }
+        pendingGpsMarker.set(false)
 
         withContext(Dispatchers.IO) {
             flushBuffersToDisk()
@@ -475,10 +595,82 @@ class RecordingRepository(
             }
         }
         coletaId = null
+        currentSessionDirectory = null
     }
 
     fun clearError() {
         _state.update { it.copy(lastError = null) }
+    }
+
+    fun setVoiceCommandsEnabled(enabled: Boolean) {
+        voiceCommandsEnabled = enabled && audioRepository.hasPermission()
+        val current = _state.value
+        if (voiceCommandsEnabled && current.isRecordingAudio) {
+            audioRepository.stop()
+            micAmplitudeJob?.cancel()
+            micAmplitudeJob = null
+            audioCaptureSuppressedForVoice = true
+            _state.update {
+                it.copy(
+                    isRecordingAudio = false,
+                    micAmplitude = 0,
+                    lastError = appContext.getString(R.string.error_audio_sensor_voice_priority),
+                )
+            }
+        }
+        val locationActive = current.isRecording &&
+            SensorKind.GPS in current.activeSensors && locationRepository.hasLocationPermission()
+        val microphoneActive = audioRepository.hasPermission() && (
+            voiceCommandsEnabled ||
+                (current.isRecording && SensorKind.MICROPHONE in current.activeSensors &&
+                    !audioCaptureSuppressedForVoice)
+            )
+        updateRecordingService(
+            locationActive = locationActive,
+            microphoneActive = microphoneActive,
+            cameraActive = current.isRecording && cameraRepository.isBackgroundSessionActive(),
+            recordingActive = current.isRecording,
+        )
+    }
+
+    private fun updateRecordingService(
+        locationActive: Boolean,
+        microphoneActive: Boolean,
+        cameraActive: Boolean,
+        recordingActive: Boolean,
+    ) {
+        if (!locationActive && !microphoneActive && !cameraActive) {
+            if (!recordingServiceStarted) return
+            val stopIntent = Intent(appContext, RecordingService::class.java).apply {
+                action = RecordingService.ACTION_STOP
+            }
+            try {
+                appContext.startService(stopIntent)
+            } catch (e: Exception) {
+                Log.e(TAG, "Erro ao parar Foreground Service", e)
+            }
+            recordingServiceStarted = false
+            return
+        }
+
+        val serviceIntent = Intent(appContext, RecordingService::class.java).apply {
+            action = RecordingService.ACTION_START
+            putExtra(RecordingService.EXTRA_LOCATION_ACTIVE, locationActive)
+            putExtra(RecordingService.EXTRA_MICROPHONE_ACTIVE, microphoneActive)
+            putExtra(RecordingService.EXTRA_CAMERA_ACTIVE, cameraActive)
+            putExtra(RecordingService.EXTRA_RECORDING_ACTIVE, recordingActive)
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !recordingServiceStarted) {
+                appContext.startForegroundService(serviceIntent)
+            } else {
+                appContext.startService(serviceIntent)
+            }
+            recordingServiceStarted = true
+        } catch (e: Exception) {
+            recordingServiceStarted = false
+            Log.e(TAG, "Erro ao atualizar Foreground Service", e)
+        }
     }
 
     private fun isMediaProtectionLimitReached(battery: BatteryStatus): Boolean {
@@ -519,14 +711,29 @@ class RecordingRepository(
     }
 
     private fun stopProtectedMedia(battery: BatteryStatus) {
-        val mediaWasRecording = _state.value.isRecordingAudio || _state.value.isRecordingVideo
+        val mediaWasRecording = _state.value.isRecordingAudio ||
+            _state.value.isRecordingVideo ||
+            photoIntervalJob?.isActive == true
+        photoIntervalJob?.cancel()
+        photoIntervalJob = null
         if (_state.value.isRecordingAudio) {
             audioRepository.stop()
             micAmplitudeJob?.cancel()
             micAmplitudeJob = null
         }
-        if (_state.value.isRecordingVideo) {
-            cameraRepository.stopRecording()
+        val shouldStopVideo = _state.value.isRecordingVideo
+        val activeSensors = _state.value.activeSensors
+        val locationActive = SensorKind.GPS in activeSensors && locationRepository.hasLocationPermission()
+        val microphoneActive = voiceCommandsEnabled && audioRepository.hasPermission()
+        repoScope.launch(Dispatchers.Main.immediate) {
+            if (shouldStopVideo) cameraRepository.stopRecording()
+            cameraRepository.endBackgroundSession()
+            updateRecordingService(
+                locationActive = locationActive,
+                microphoneActive = microphoneActive,
+                cameraActive = false,
+                recordingActive = true,
+            )
         }
         _state.update {
             it.copy(
@@ -571,10 +778,86 @@ class RecordingRepository(
         synchronized(baroBuffer) { baroBuffer.append(row) }
     }
 
-    /** Adiciona uma linha de GPS ao buffer (lat;lon;date) */
-    private fun appendGpsRow(fix: GpsSample) {
+    /** Agenda uma marcação para a próxima amostra GPS válida da coleta ativa. */
+    fun requestGpsMarker(): Boolean {
+        val current = _state.value
+        if (
+            !current.isRecording ||
+            SensorKind.GPS !in current.activeSensors ||
+            gpsFile == null ||
+            !locationRepository.hasLocationPermission()
+        ) {
+            _state.update {
+                it.copy(lastError = appContext.getString(R.string.error_marker_gps_unavailable))
+            }
+            return false
+        }
+
+        pendingGpsMarker.set(true)
+        return true
+    }
+
+    /** Captures a still image in the active session folder without stopping other sensors. */
+    fun takePhoto(
+        onComplete: (Boolean) -> Unit,
+        reportFailure: Boolean = true,
+    ): Boolean {
+        val current = _state.value
+        val sessionDirectory = currentSessionDirectory
+        if (
+            !current.isRecording ||
+            SensorKind.PHOTO !in current.activeSensors ||
+            sessionDirectory == null ||
+            !cameraRepository.hasCameraPermission()
+        ) {
+            if (reportFailure) {
+                _state.update { it.copy(lastError = appContext.getString(R.string.error_recording_photo)) }
+            }
+            return false
+        }
+        if (isMediaProtectionLimitReached(current.battery)) {
+            if (reportFailure) {
+                _state.update { it.copy(lastError = appContext.getString(R.string.error_media_protection)) }
+            }
+            return false
+        }
+
+        val capturedAtMs = System.currentTimeMillis()
+        val photoTimestamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date(capturedAtMs))
+        val photoFile = File(sessionDirectory, "photo_$photoTimestamp.jpg")
+        val started = cameraRepository.takePhoto(photoFile) { succeeded ->
+            if (!succeeded && reportFailure) {
+                _state.update { it.copy(lastError = appContext.getString(R.string.error_recording_photo)) }
+            }
+            if (succeeded && _state.value.isRecording &&
+                SensorKind.GPS in _state.value.activeSensors && gpsFile != null
+            ) {
+                synchronized(pendingGpsPhotoLock) { pendingGpsPhotoNames.addLast(photoFile.name) }
+            }
+            onComplete(succeeded)
+        }
+        if (!started && reportFailure) {
+            _state.update { it.copy(lastError = appContext.getString(R.string.error_recording_photo)) }
+        }
+        return started
+    }
+
+    private fun consumePendingGpsPhotoNames(): List<String> = synchronized(pendingGpsPhotoLock) {
+        val names = mutableListOf<String>()
+        while (pendingGpsPhotoNames.isNotEmpty()) names += pendingGpsPhotoNames.removeFirst()
+        names
+    }
+
+    /** Adiciona uma linha de GPS ao buffer (lat;lon;marcacao;date;photos). */
+    private fun appendGpsRow(
+        fix: GpsSample,
+        marked: Boolean = false,
+        photoNames: List<String> = emptyList(),
+    ) {
         val dateStr = csvDateFormatter.format(Date(fix.timestampMs))
-        val row = "${fix.latitude};${fix.longitude};$dateStr\n"
+        val marker = if (marked) "1" else ""
+        val photos = photoNames.joinToString(separator = ",")
+        val row = "${fix.latitude};${fix.longitude};$marker;$dateStr;$photos\n"
         synchronized(gpsBuffer) { gpsBuffer.append(row) }
     }
 

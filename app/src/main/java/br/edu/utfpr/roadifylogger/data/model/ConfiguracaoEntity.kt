@@ -28,4 +28,7 @@ data class ConfiguracaoEntity(
     val protecaoMidiaAtiva: Boolean = true,
     val limiteTemperaturaMidiaC: Float = 45f,
     val limiteBateriaMidiaPercentual: Int = 15,
+    val foto: Boolean = false,
+    val intervaloFotoSegundos: Int = 30,
+    val fotoAutomaticaAtiva: Boolean = true,
 )
