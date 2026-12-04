@@ -130,30 +130,64 @@ fun ConfiguracoesScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             Surface(shadowElevation = 8.dp) {
-                Button(
-                    onClick = {
-                        onEvent(ConfiguracoesEvent.Salvar)
-                    },
-                    enabled = !state.isLoading && !isQuilometragemError,
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 12.dp)
-                        .height(52.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    )
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (state.isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
+                    // SALVAR CONFIGURAÇÕES
+                    Button(
+                        onClick = {
+                            onEvent(ConfiguracoesEvent.Salvar)
+                        },
+                        enabled = !state.isLoading && !isQuilometragemError,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary
                         )
-                    } else {
+                    ) {
+                        if (state.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(
+                                    R.string.settings_save_configurations
+                                ),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    // CALIBRAÇÃO DE MONTAGEM
+                    OutlinedButton(
+                        onClick = onLevelClick,
+                        enabled = !state.isLoading,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = CircleShape,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = MaterialTheme.colorScheme
+                                .surfaceContainerHighest.copy(alpha = 0.25f),
+                            contentColor = MaterialTheme.colorScheme.primary
+                        )
+                    ) {
                         Text(
                             text = stringResource(
-                                R.string.settings_save_configurations
+                                R.string.settings_calibrate_mount
                             ),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Medium
@@ -668,33 +702,6 @@ fun ConfiguracoesScreen(
                             }
                         },
                         keyboardType = KeyboardType.Number
-                    )
-                }
-
-                // CALIBRAÇÃO DE MONTAGEM
-                OutlinedButton(
-                    onClick = onLevelClick,
-                    enabled = !state.isLoading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = CircleShape,
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                    ),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = MaterialTheme.colorScheme
-                            .surfaceContainerHighest.copy(alpha = 0.25f),
-                        contentColor = MaterialTheme.colorScheme.primary
-                    )
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.settings_calibrate_mount
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium
                     )
                 }
             }
