@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Roadify Logger</string>
     <string name="nav_settings">Configurações</string>
-    <string name="nav_dashboard">Dados dos sensores</string>
+    <string name="nav_dashboard">Sensores</string>
     <string name="nav_files">Arquivos</string>
     <string name="dashboard_recording_active">Gravação Ativa</string>
     <string name="dashboard_recording_stopped">Pronto para gravar</string>
@@ -75,7 +75,7 @@
     <string name="files_title">Roadify Logger</string>
     <string name="files_subtitle">%1$d coletas salvas • Armazenamento local</string>
     <string name="files_empty_title">Nenhuma coleta ainda</string>
-    <string name="files_empty_body">Inicie uma gravação na aba Dados dos sensores e ela aparecerá aqui.</string>
+    <string name="files_empty_body">Inicie uma gravação na aba Sensores e ela aparecerá aqui.</string>
     <string name="files_share">Compartilhar</string>
     <string name="files_rename">Renomear</string>
     <string name="files_delete">Excluir</string>
@@ -83,6 +83,7 @@
     <string name="files_delete_confirm_body">Isso removerá permanentemente \"%1$s\" e seus arquivos de dados.</string>
     <string name="files_cancel">Cancelar</string>
     <string name="files_clear_all">Limpar tudo</string>
+    <string name="files_clear_all_confirm_body">Isso removerá permanentemente todas as coletas salvas e seus arquivos de dados. Esta ação não pode ser desfeita.</string>
     <string name="files_no_location">Localização não registrada</string>
     <string name="files_rename_title">Renomear coleta</string>
     <string name="files_save">Salvar</string>

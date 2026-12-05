@@ -25,6 +25,7 @@ import br.edu.utfpr.roadifylogger.ui.theme.RoadifyLoggerTheme
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import br.edu.utfpr.roadifylogger.R
+import androidx.compose.ui.text.style.TextAlign
 
 
 
@@ -101,7 +102,9 @@ fun BottomBar(
                 label = {
                     Text(
                         text = stringResource(item.labelRes),
-                        style = MaterialTheme.typography.labelSmall
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
