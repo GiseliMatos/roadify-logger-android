@@ -1,4 +1,3 @@
-
 package br.edu.utfpr.roadifylogger.ui.screens
 
 import androidx.compose.foundation.BorderStroke
@@ -121,13 +120,13 @@ fun ConfiguracoesScreen(
     val mediaTemperatureLimit = state.limiteTemperaturaMidiaC
         .replace(",", ".").toFloatOrNull()
     val isMediaTemperatureLimitError = state.protecaoMidiaAtiva &&
-        (mediaTemperatureLimit == null || mediaTemperatureLimit !in 30f..60f)
+            (mediaTemperatureLimit == null || mediaTemperatureLimit !in 30f..60f)
     val mediaBatteryLimit = state.limiteBateriaMidiaPercentual.toIntOrNull()
     val isMediaBatteryLimitError = state.protecaoMidiaAtiva &&
-        (mediaBatteryLimit == null || mediaBatteryLimit !in 1..100)
+            (mediaBatteryLimit == null || mediaBatteryLimit !in 1..100)
     val photoInterval = state.intervaloFotoSegundos.toIntOrNull()
     val isPhotoIntervalError = state.foto &&
-        (photoInterval == null || photoInterval !in 1..3600)
+            (photoInterval == null || photoInterval !in 1..3600)
 
     LaunchedEffect(state.mensagemFeedback) {
         state.mensagemFeedback?.let { mensagem ->
@@ -138,35 +137,79 @@ fun ConfiguracoesScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface
+                )
+            }
+        },
         bottomBar = {
             Surface(shadowElevation = 8.dp) {
-                Button(
-                    onClick = {
-                        onEvent(ConfiguracoesEvent.Salvar)
-                    },
-                    enabled = !state.isLoading && !isQuilometragemError &&
-                        !isMediaTemperatureLimitError && !isMediaBatteryLimitError &&
-                        !isPhotoIntervalError,
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 12.dp)
-                        .height(52.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    )
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (state.isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
+                    // SALVAR CONFIGURAÇÕES
+                    Button(
+                        onClick = {
+                            onEvent(ConfiguracoesEvent.Salvar)
+                        },
+                        enabled = !state.isLoading && !isQuilometragemError &&
+                                !isMediaTemperatureLimitError && !isMediaBatteryLimitError &&
+                                !isPhotoIntervalError,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
-                    } else {
+                    ) {
+                        if (state.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(
+                                    R.string.settings_save_configurations
+                                ),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    }
+
+                    // CALIBRAÇÃO DE MONTAGEM
+                    OutlinedButton(
+                        onClick = onLevelClick,
+                        enabled = !state.isLoading,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = CircleShape,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = MaterialTheme.colorScheme
+                                .surfaceContainerHighest.copy(alpha = 0.25f),
+                            contentColor = MaterialTheme.colorScheme.primary
+                        )
+                    ) {
                         Text(
                             text = stringResource(
-                                R.string.settings_save_configurations
+                                R.string.settings_calibrate_mount
                             ),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Medium
@@ -176,7 +219,7 @@ fun ConfiguracoesScreen(
             }
         },
 
-    ) { paddingValues ->
+        ) { paddingValues ->
         if (state.isLoading && state.marcaSmartphone.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -739,32 +782,6 @@ fun ConfiguracoesScreen(
                     )
                 }
 
-                // CALIBRAÇÃO DE MONTAGEM
-                OutlinedButton(
-                    onClick = onLevelClick,
-                    enabled = !state.isLoading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = CircleShape,
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                    ),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = MaterialTheme.colorScheme
-                            .surfaceContainerHighest.copy(alpha = 0.25f),
-                        contentColor = MaterialTheme.colorScheme.primary
-                    )
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.settings_calibrate_mount
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
                 ExpandableConfigSection(
                     title = stringResource(R.string.app_settings_title),
                     icon = Icons.Default.Smartphone,
@@ -773,7 +790,6 @@ fun ConfiguracoesScreen(
                 ) {
                     AppPreferencesSection()
                 }
-
             }
         }
     }

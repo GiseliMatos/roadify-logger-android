@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Roadify Logger</string>
     <string name="nav_settings">Configuración</string>
-    <string name="nav_dashboard">Datos de sensores</string>
+    <string name="nav_dashboard">Sensores</string>
     <string name="nav_files">Archivos</string>
     <string name="dashboard_recording_active">Grabación en curso</string>
     <string name="dashboard_recording_stopped">Listo para grabar</string>
@@ -75,14 +75,14 @@
     <string name="files_title">Roadify Logger</string>
     <string name="files_subtitle">%1$d grabaciones guardadas • Almacenamiento local</string>
     <string name="files_empty_title">Todavía no hay grabaciones</string>
-    <string name="files_empty_body">Inicia una grabación en la pestaña Datos de sensores y aparecerá aquí.</string>
-    <string name="files_share">Compartir</string>
+    <string name="files_empty_body">Inicie una grabación en la pestaña Sensores y aparecerá aquí.</string>    <string name="files_share">Compartir</string>
     <string name="files_rename">Renombrar</string>
     <string name="files_delete">Eliminar</string>
     <string name="files_delete_confirm_title">¿Eliminar grabación?</string>
     <string name="files_delete_confirm_body">Esto eliminará permanentemente \"%1$s\" y sus archivos de datos.</string>
     <string name="files_cancel">Cancelar</string>
     <string name="files_clear_all">Borrar todo</string>
+    <string name="files_clear_all_confirm_body">Esto eliminará permanentemente todas las grabaciones guardadas y sus archivos de datos. Esta acción no se puede deshacer.</string>
     <string name="files_no_location">Ubicación no registrada</string>
     <string name="files_rename_title">Renombrar grabación</string>
     <string name="files_save">Guardar</string>
@@ -334,6 +334,6 @@
     <string name="app_language_spanish">Español</string>
     <string name="app_settings_auto_save">Estas preferencias se aplican y guardan automáticamente.</string>
     <string name="app_settings_oled">Blanco y negro (OLED)</string>
-    <string name="settings_media_auto_photo_title">Fotos automáticas a intervalos a intervalos</string>
+    <string name="settings_media_auto_photo_title">Fotos automáticas a intervalos regulares</string>
     <string name="settings_media_auto_photo_desc">Desactiva para tomar fotos solo manualmente.</string>
 </resources>

@@ -66,6 +66,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.os.Build
 import android.provider.DocumentsContract
+import androidx.compose.ui.text.style.TextAlign
 
 
 @Composable
@@ -159,6 +160,10 @@ fun FilesScreen(
                             stringResource(R.string.files_empty_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp)
                         )
                     }
                 }
@@ -216,16 +221,27 @@ fun FilesScreen(
     if (confirmClearAll) {
         AlertDialog(
             onDismissRequest = { confirmClearAll = false },
-            text = { Text(stringResource(R.string.files_delete_confirm_body, "")) },
+            title = {
+                Text(stringResource(R.string.files_clear_all))
+            },
+            text = {
+                Text(stringResource(R.string.files_clear_all_confirm_body))
+            },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteAll()
                     confirmClearAll = false
-                }) { Text(stringResource(R.string.files_delete)) }
+                }) {
+                    Text(stringResource(R.string.files_delete))
+                }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClearAll = false }) { Text(stringResource(R.string.files_cancel)) }
-            },
+                TextButton(onClick = {
+                    confirmClearAll = false
+                }) {
+                    Text(stringResource(R.string.files_cancel))
+                }
+            }
         )
     }
 }
