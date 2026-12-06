@@ -11,6 +11,7 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Polyline
 import org.osmdroid.views.overlay.Marker
+import androidx.core.content.ContextCompat
 
 @Composable
 fun OsmRouteMap(
@@ -44,7 +45,11 @@ fun OsmRouteMap(
                 points.filter { it.isMarked }.forEach { point ->
                     val marker = Marker(mapView).apply {
                         position = GeoPoint(point.latitude, point.longitude)
-                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                        icon = ContextCompat.getDrawable(
+                            mapView.context,
+                            R.drawable.ic_map_location_dot
+                        )
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                         title = markerTitle
                     }
                     mapView.overlays.add(marker)

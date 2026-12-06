@@ -51,6 +51,7 @@
     <string name="sensor_detail_recent_readings_body">A continuación se muestran las lecturas en tiempo real de este sensor.</string>
     <string name="sensor_detail_info_title">Información del sensor</string>
     <string name="sensor_detail_info_body">El fabricante del dispositivo proporcionó la siguiente información sobre este sensor. Toca para copiar.</string>
+    <string name="sensor_detail_info_copied">Información del sensor copiada.</string>
     <string name="sensor_detail_analysis_resources">Herramientas de análisis</string>
     <string name="sensor_detail_unavailable">Este sensor no está disponible en este dispositivo.</string>
     <string name="sensor_detail_waiting">Esperando lecturas del sensor…</string>
@@ -313,6 +314,7 @@
     <string name="drive_no_signal">SIN SEÑAL</string>
     <string name="drive_gps">GPS</string>
     <string name="drive_position">Posición actual</string>
+    <string name="drive_recenter_map">Centrar en la ubicación actual</string>
     <string name="drive_enable_gps">Esperando GPS · Activar ubicación</string>
     <string name="drive_attribution">© OpenStreetMap contributors</string>
     <string name="unit_kmh">km/h</string>
@@ -325,6 +327,10 @@
     <string name="format_distance_km" formatted="false">%.1f km</string>
     <string name="app_settings_title">Aplicación</string>
     <string name="app_settings_theme">Tema</string>
+    <string name="app_settings_color">Color de la aplicación</string>
+    <string name="app_color_lilac">Lila</string>
+    <string name="app_color_green">Verde</string>
+    <string name="app_color_blue">Azul</string>
     <string name="app_settings_language">Idioma</string>
     <string name="app_settings_system">Usar el sistema</string>
     <string name="app_settings_light">Claro</string>

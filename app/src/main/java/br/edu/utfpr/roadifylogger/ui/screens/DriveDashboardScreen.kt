@@ -1,6 +1,7 @@
 package br.edu.utfpr.roadifylogger.ui.screens
 
 import android.Manifest
+import android.view.MotionEvent
 import androidx.compose.ui.res.stringResource
 import br.edu.utfpr.roadifylogger.R
 import android.content.res.Configuration
@@ -21,6 +22,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -35,6 +38,7 @@ import org.osmdroid.views.overlay.Polyline
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import androidx.core.content.ContextCompat
 import java.util.Locale
 
 @Composable
@@ -50,6 +54,7 @@ fun DriveDashboardScreen(repository: RecordingRepository) {
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val positionTitle = stringResource(R.string.drive_position)
     val gps = state.gps
+    var followGps by remember { mutableStateOf(true) }
     val fresh = gps != null && System.currentTimeMillis() - gps.timestampMs in 0..15000
     val average = if (state.elapsedSeconds > 0) state.distanceMeters / state.elapsedSeconds * 3.6 else 0.0
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.background))).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -75,22 +80,63 @@ fun DriveDashboardScreen(repository: RecordingRepository) {
             }
             @Composable fun map(modifier: Modifier) {
                 Card(modifier, shape = RoundedCornerShape(24.dp)) {
-                    AndroidView(modifier = Modifier.fillMaxSize(), factory = { context ->
-                        MapView(context).apply { setTileSource(TileSourceFactory.MAPNIK); setMultiTouchControls(true); controller.setZoom(17.0) }
-                    }, onRelease = { it.onDetach() }, update = { view ->
-                        view.overlays.clear()
-                        if (state.routePoints.isNotEmpty()) view.overlays.add(Polyline().apply {
-                            setPoints(state.routePoints.map { GeoPoint(it.latitude, it.longitude) })
-                            outlinePaint.color = android.graphics.Color.rgb(24, 160, 130)
-                            outlinePaint.strokeWidth = 12f
-                        })
-                        gps?.let { fix ->
-                            val position = GeoPoint(fix.latitude, fix.longitude)
-                            view.overlays.add(Marker(view).apply { this.position = position; title = positionTitle; setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM) })
-                            view.controller.setCenter(position)
+                    Box {
+                        AndroidView(
+                            modifier = Modifier.fillMaxSize(),
+                            factory = { context ->
+                                MapView(context).apply {
+                                    setTileSource(TileSourceFactory.MAPNIK)
+                                    setMultiTouchControls(true)
+                                    controller.setZoom(17.0)
+                                    setOnTouchListener { _, event ->
+                                        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                                            followGps = false
+                                        }
+                                        false
+                                    }
+                                }
+                            },
+                            onRelease = { it.onDetach() },
+                            update = { view ->
+                                view.overlays.clear()
+                                if (state.routePoints.isNotEmpty()) view.overlays.add(Polyline().apply {
+                                    setPoints(state.routePoints.map { GeoPoint(it.latitude, it.longitude) })
+                                    outlinePaint.color = android.graphics.Color.rgb(24, 160, 130)
+                                    outlinePaint.strokeWidth = 12f
+                                })
+                                gps?.let { fix ->
+                                    val position = GeoPoint(fix.latitude, fix.longitude)
+                                    view.overlays.add(Marker(view).apply {
+                                        this.position = position
+                                        title = positionTitle
+                                        icon = ContextCompat.getDrawable(
+                                            view.context,
+                                            R.drawable.ic_map_location_dot
+                                        )
+                                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                                    })
+                                    if (followGps) view.controller.setCenter(position)
+                                }
+                                view.invalidate()
+                            }
+                        )
+                        IconButton(
+                            onClick = { followGps = true },
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(8.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.surface,
+                                    RoundedCornerShape(50)
+                                )
+                        ) {
+                            Icon(
+                                Icons.Filled.LocationOn,
+                                contentDescription = stringResource(R.string.drive_recenter_map),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
                         }
-                        view.invalidate()
-                    })
+                    }
                 }
             }
             if (wide) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

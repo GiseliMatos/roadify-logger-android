@@ -71,11 +71,16 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             val theme by container.appearancePreferences.theme.collectAsState()
-            RoadifyLoggerTheme(oledTheme = theme == "oled", darkTheme = when (theme) {
-                "light" -> false
-                "dark" -> true
-                else -> isSystemInDarkTheme()
-            }) {
+            val accentColor by container.appearancePreferences.accentColor.collectAsState()
+            RoadifyLoggerTheme(
+                oledTheme = theme == "oled",
+                accentColor = accentColor,
+                darkTheme = when (theme) {
+                    "light" -> false
+                    "dark", "oled" -> true
+                    else -> isSystemInDarkTheme()
+                }
+            ) {
                 RoadifyLoggerApp(
                     container = container
                 )
