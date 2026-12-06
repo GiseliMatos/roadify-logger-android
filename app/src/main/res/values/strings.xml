@@ -152,7 +152,7 @@
     <string name="unit_meters_per_second_2">m/s²</string>
     <!--  Summary Screen  -->
     <string name="summary_title">Resumo da Coleta</string>
-    <string name="summary_rename_file">Renomear arquivo</string>
+    <string name="summary_rename_file">Renomear arquivos</string>
     <string name="summary_location_enabled">Localização Ativada</string>
     <string name="summary_location_disabled">Localização Desativada</string>
     <string name="summary_duration">Duração da Gravação</string>
@@ -182,6 +182,18 @@
     <!--  Dialog de Renomear  -->
     <string name="rename_dialog_title">Renomear Coleta</string>
     <string name="rename_dialog_label">Nome do arquivo</string>
+    <string name="rename_files_dialog_title">Renomear arquivos da coleta</string>
+    <string name="rename_files_dialog_body">Edite o nome-base de cada arquivo. O sufixo do tipo e a extensão são mantidos automaticamente.</string>
+    <string name="rename_files_loading">Carregando arquivos…</string>
+    <string name="rename_file_type_accelerometer">Acelerômetro</string>
+    <string name="rename_file_type_gyroscope">Giroscópio</string>
+    <string name="rename_file_type_magnetometer">Magnetômetro</string>
+    <string name="rename_file_type_barometer">Barômetro</string>
+    <string name="rename_file_type_gps">GPS</string>
+    <string name="rename_file_type_battery_level">Nível da bateria</string>
+    <string name="rename_file_type_battery_temperature">Temperatura da bateria</string>
+    <string name="rename_file_type_configuration">Configurações da coleta</string>
+    <string name="rename_file_type_csv">Arquivo CSV</string>
     <string name="files_open_folder">Abrir pasta da coleta</string>
     <string name="action_save">Salvar</string>
     <string name="action_cancel">Cancelar</string>
@@ -191,6 +203,9 @@
     <string name="error_session_not_found">Registro de coleta não encontrado no banco de dados ID: %1$d</string>
     <string name="error_file_exists">Já existe um arquivo com esse nome nesta pasta.</string>
     <string name="error_rename_failed">Não foi possível renomear o arquivo no sistema de arquivos.</string>
+    <string name="error_rename_rollback_failed">Falha ao renomear e restaurar os arquivos. Verifique os nomes na pasta da coleta.</string>
+    <string name="error_invalid_filename">Use um nome válido, sem caracteres especiais proibidos. O nome completo deve ter até 100 caracteres.</string>
+    <string name="error_no_session_files">Não há arquivos disponíveis para renomear.</string>
     <string name="default_session_name">coleta_sem_nome</string>
     <!--  Textos adicionais extraídos do Kotlin para internacionalização  -->
     <string name="settings_save_configurations">Salvar configurações</string>
@@ -280,6 +295,7 @@
     <string name="error_media_protection_start">Câmera e microfone não foram iniciados porque o limite de proteção foi atingido.</string>
     <string name="error_recording_create_folder">Não foi possível criar a pasta de gravação.</string>
     <string name="error_recording_create_files">Não foi possível criar os arquivos de gravação.</string>
+    <string name="error_config_file_write">Não foi possível salvar o arquivo de configurações da coleta.</string>
     <string name="error_recording_database_start">Não foi possível registrar a coleta no banco.</string>
     <string name="error_recording_audio">Não foi possível iniciar a gravação de áudio.</string>
     <string name="error_recording_video">Não foi possível iniciar a gravação de vídeo. Verifique a câmera e o espaço livre.</string>

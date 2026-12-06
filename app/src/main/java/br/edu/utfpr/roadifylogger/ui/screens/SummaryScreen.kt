@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -72,6 +73,7 @@ import br.edu.utfpr.roadifylogger.R
 import br.edu.utfpr.roadifylogger.data.model.ColetaSummary
 import br.edu.utfpr.roadifylogger.data.model.ConfiguracaoEntity
 import br.edu.utfpr.roadifylogger.data.model.Posicao
+import br.edu.utfpr.roadifylogger.data.model.collectionDisplayName
 import br.edu.utfpr.roadifylogger.ui.components.OsmRouteMap
 import br.edu.utfpr.roadifylogger.ui.components.RenameSessionDialog
 import br.edu.utfpr.roadifylogger.ui.viewmodel.SummaryViewModel
@@ -87,7 +89,6 @@ fun SummaryScreen(
 ) {
     val estadoUi by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    var exibindoDialogoRenomear by remember { mutableStateOf(false) }
     var isFullScreenMapOpen by rememberSaveable { mutableStateOf(false) }
 
     BackHandler(enabled = isFullScreenMapOpen) {
@@ -136,7 +137,7 @@ fun SummaryScreen(
                     estadoUi.summary != null -> {
                         ConteudoResumo(
                             resumo = estadoUi.summary!!,
-                            onRenameClick = { exibindoDialogoRenomear = true },
+                            onRenameClick = viewModel::prepareRename,
                             onOpenFullScreenMap = { isFullScreenMapOpen = true }
                         )
                     }
@@ -171,13 +172,29 @@ fun SummaryScreen(
         }
     }
 
-    if (exibindoDialogoRenomear) {
+    if (estadoUi.isPreparingRename) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.rename_files_dialog_title)) },
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.rename_files_loading))
+                }
+            },
+            confirmButton = {},
+        )
+    }
+
+    estadoUi.filesToRename?.let { files ->
         RenameSessionDialog(
-            initialName = estadoUi.summary?.nomeArquivoColeta ?: "",
-            onDismissRequest = { exibindoDialogoRenomear = false },
-            onConfirm = { novoNome ->
-                viewModel.rename(novoNome)
-            }
+            files = files,
+            isSaving = estadoUi.isRenamingFiles,
+            error = estadoUi.renameError,
+            onDismissRequest = viewModel::dismissRenameDialog,
+            onNameChanged = viewModel::clearRenameError,
+            onConfirm = viewModel::renameFiles,
         )
     }
 }
@@ -207,7 +224,8 @@ private fun ConteudoResumo(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = resumo.nomeArquivoColeta,
+                        text = resumo.dataHoraInicio?.let(::collectionDisplayName)
+                            ?: resumo.nomeArquivoColeta.substringBeforeLast('.', resumo.nomeArquivoColeta),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)

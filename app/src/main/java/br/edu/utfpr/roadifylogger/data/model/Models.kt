@@ -1,5 +1,9 @@
 package br.edu.utfpr.roadifylogger.data.model
 
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
 /** Which physical/virtual sensors the user can toggle on for a recording. */
 enum class SensorKind {
     ACCELEROMETER,
@@ -66,11 +70,13 @@ data class RecordingSession(
     val filePaths: List<String> = emptyList()
 ) : java.io.Serializable
 
-/** User-facing session name; sensor suffixes and file extensions are implementation details. */
+/** Stable collection name, independent from per-sensor CSV names. */
+fun collectionDisplayName(startedAtMillis: Long): String =
+    SimpleDateFormat("'Coleta' dd/MM/yyyy HH:mm", Locale.getDefault())
+        .format(Date(startedAtMillis))
+
 val RecordingSession.displayName: String
-    get() = fileName
-        .substringBeforeLast('.', fileName)
-        .removeSuffix("_acc")
+    get() = collectionDisplayName(startedAtMillis)
 
 val ConfiguracaoEntity.enabledSensors: Set<SensorKind>
     get() = buildSet {

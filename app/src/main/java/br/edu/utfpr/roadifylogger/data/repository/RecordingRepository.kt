@@ -3,6 +3,7 @@ package br.edu.utfpr.roadifylogger.data.repository
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.AtomicFile
 import android.util.Log
 import br.edu.utfpr.roadifylogger.R
 import br.edu.utfpr.roadifylogger.data.model.BatteryStatus
@@ -23,6 +24,7 @@ import java.text.SimpleDateFormat
 import java.util.ArrayDeque
 import java.util.Date
 import java.util.Locale
+import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.atan2
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +51,7 @@ private const val HISTORY_SIZE = 60
 private const val FLUSH_INTERVAL_MS = 1000L
 private const val DEFAULT_GPS_INTERVAL_MS = 1000L
 private const val DEFAULT_SENSOR_RATE_HZ = 50
+private const val SESSION_CONFIG_FILE_SUFFIX = "_config.json"
 
 /** Cabeçalhos exigidos pelo Backend do Roadify */
 private const val ACC_CSV_HEADER = "x;y;z;date\n"
@@ -121,6 +124,7 @@ class RecordingRepository(
     private var batTempFile: File? = null
     private var sessionStartMs = 0L
     private var currentSessionDirectory: File? = null
+    private var currentSessionConfigFile: File? = null
     private var recordingServiceStarted = false
     private var voiceCommandsEnabled = false
     private var audioCaptureSuppressedForVoice = false
@@ -279,6 +283,7 @@ class RecordingRepository(
         pendingGpsMarker.set(false)
         synchronized(pendingGpsPhotoLock) { pendingGpsPhotoNames.clear() }
         currentSessionDirectory = null
+        currentSessionConfigFile = null
         audioCaptureSuppressedForVoice = false
 
         mediaProtectionEnabled = config.protecaoMidiaAtiva
@@ -302,14 +307,22 @@ class RecordingRepository(
         currentSessionDirectory = dir
 
         val initialGps = _state.value.gps
-        val locationName = withContext(Dispatchers.IO) {
-            LocationNameResolver.resolve(
-                context = appContext,
-                latitude = initialGps?.latitude,
-                longitude = initialGps?.longitude,
-            )
+        val csvBaseName = sessionFileNameFormatter.format(Date(sessionStartMs))
+        val collectionName = collectionDisplayNameFormatter.format(Date(sessionStartMs))
+        val configFile = File(dir, "$csvBaseName$SESSION_CONFIG_FILE_SUFFIX")
+        currentSessionConfigFile = configFile
+        val configCreated = withContext(Dispatchers.IO) {
+            writeConfigurationSnapshot(configFile, config, collectionName)
         }
-        val csvBaseName = LocationNameResolver.asFileName(locationName, folderName)
+        if (!configCreated) {
+            _state.update {
+                it.copy(lastError = appContext.getString(R.string.error_config_file_write))
+            }
+            dir.deleteRecursively()
+            currentSessionDirectory = null
+            currentSessionConfigFile = null
+            return
+        }
         val enabled = config.enabledSensors
         val hasMediaEnabled = SensorKind.MICROPHONE in enabled ||
             SensorKind.CAMERA in enabled ||
@@ -575,10 +588,22 @@ class RecordingRepository(
         }
 
         _state.update { it.copy(isRecording = false, isRecordingAudio = false, isRecordingVideo = false, micAmplitude = 0) }
+        val finalDistanceMeters = _state.value.distanceMeters
         pendingGpsMarker.set(false)
 
         withContext(Dispatchers.IO) {
             flushBuffersToDisk()
+
+            val configFile = currentSessionConfigFile?.takeIf { it.isFile }
+                ?: currentSessionDirectory
+                    ?.listFiles()
+                    ?.firstOrNull { it.name.endsWith(SESSION_CONFIG_FILE_SUFFIX, ignoreCase = true) }
+            if (configFile == null || !writeFinalDistance(configFile, finalDistanceMeters)) {
+                Log.e(TAG, "Não foi possível gravar a distância final em ${configFile?.absolutePath}")
+                _state.update {
+                    it.copy(lastError = appContext.getString(R.string.error_config_file_write))
+                }
+            }
 
             coletaId?.let { id ->
                 try {
@@ -596,6 +621,7 @@ class RecordingRepository(
         }
         coletaId = null
         currentSessionDirectory = null
+        currentSessionConfigFile = null
     }
 
     fun clearError() {
@@ -886,6 +912,91 @@ class RecordingRepository(
         }
     }
 
+    private fun writeConfigurationSnapshot(
+        file: File,
+        config: ConfiguracaoEntity,
+        collectionName: String,
+    ): Boolean = runCatching {
+        val json = JSONObject()
+            .put("schema_version", 1)
+            .put("collection_name", collectionName)
+            .put("started_at_epoch_ms", sessionStartMs)
+            .put(
+                "active_sensors",
+                JSONObject()
+                    .put("accelerometer", config.acelerometro)
+                    .put("gyroscope", config.giroscopio)
+                    .put("gps", config.gps)
+                    .put("magnetometer", config.magnetometro)
+                    .put("barometer", config.barometro)
+                    .put("camera", config.camera)
+                    .put("photo", config.foto)
+                    .put("microphone", config.microfone)
+                    .put("battery_level", config.nivelBateria)
+                    .put("battery_temperature", config.temperaturaBateria)
+            )
+            .put(
+                "sampling",
+                JSONObject()
+                    .put("gps_interval_ms", config.taxaGpsMs)
+                    .put("sensor_rate_hz", config.taxaSensoresHz)
+            )
+            .put(
+                "device",
+                JSONObject()
+                    .put("phone_brand", config.marcaSmartphone)
+                    .put("phone_model", config.modeloSmartphone)
+                    .put("phone_position", config.posicaoTelefone)
+            )
+            .put(
+                "vehicle",
+                JSONObject()
+                    .put("brand", config.marcaVeiculo)
+                    .put("model", config.modeloVeiculo)
+                    .put("mileage", config.quilometragemVeiculo.toDouble())
+            )
+            .put(
+                "media_protection",
+                JSONObject()
+                    .put("enabled", config.protecaoMidiaAtiva)
+                    .put("temperature_limit_c", config.limiteTemperaturaMidiaC.toDouble())
+                    .put("battery_limit_percent", config.limiteBateriaMidiaPercentual)
+            )
+            .put(
+                "photo_capture",
+                JSONObject()
+                    .put("automatic_enabled", config.fotoAutomaticaAtiva)
+                    .put("interval_seconds", config.intervaloFotoSegundos)
+            )
+
+        writeJsonAtomically(file, json)
+        true
+    }.onFailure { error ->
+        Log.e(TAG, "Não foi possível salvar o arquivo de configurações (${file.absolutePath})", error)
+    }.getOrDefault(false)
+
+    private fun writeFinalDistance(file: File, distanceMeters: Double): Boolean = runCatching {
+        if (!file.isFile) error("Arquivo de configurações não encontrado")
+        val json = JSONObject(file.readText(Charsets.UTF_8))
+            .put("distance_traveled_meters", distanceMeters)
+        writeJsonAtomically(file, json)
+        true
+    }.onFailure { error ->
+        Log.e(TAG, "Não foi possível atualizar a distância final (${file.absolutePath})", error)
+    }.getOrDefault(false)
+
+    private fun writeJsonAtomically(file: File, json: JSONObject) {
+        val atomicFile = AtomicFile(file)
+        val stream = atomicFile.startWrite()
+        try {
+            stream.write(json.toString(2).toByteArray(Charsets.UTF_8))
+            atomicFile.finishWrite(stream)
+        } catch (error: Exception) {
+            atomicFile.failWrite(stream)
+            throw error
+        }
+    }
+
     /** Escreve os dados acumulados nos respetivos ficheiros em disco */
     private fun flushBuffersToDisk() {
         flushSingleBuffer(accFile, accBuffer)
@@ -918,6 +1029,8 @@ class RecordingRepository(
 
     companion object {
         private val fileTimestampFormatter = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US)
+        private val sessionFileNameFormatter = SimpleDateFormat("'Coleta' dd-MM-yyyy HH-mm", Locale.US)
+        private val collectionDisplayNameFormatter = SimpleDateFormat("'Coleta' dd/MM/yyyy HH:mm", Locale.US)
         private val csvDateFormatter = SimpleDateFormat("dd-MM-yyyy HH:mm:ss:SSS", Locale.US)
     }
 }

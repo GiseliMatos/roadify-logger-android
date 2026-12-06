@@ -150,7 +150,7 @@
     <string name="action_delete_all">Delete all data</string>
     <string name="unit_meters_per_second_2">m/s²</string>
     <string name="summary_title">Recording summary</string>
-    <string name="summary_rename_file">Rename file</string>
+    <string name="summary_rename_file">Rename files</string>
     <string name="summary_location_enabled">Location enabled</string>
     <string name="summary_location_disabled">Location disabled</string>
     <string name="summary_duration">Recording duration</string>
@@ -179,6 +179,18 @@
     <string name="summary_inactive">Inactive</string>
     <string name="rename_dialog_title">Rename recording</string>
     <string name="rename_dialog_label">File name</string>
+    <string name="rename_files_dialog_title">Rename recording files</string>
+    <string name="rename_files_dialog_body">Edit the base name of each file. The type suffix and extension are preserved automatically.</string>
+    <string name="rename_files_loading">Loading files…</string>
+    <string name="rename_file_type_accelerometer">Accelerometer</string>
+    <string name="rename_file_type_gyroscope">Gyroscope</string>
+    <string name="rename_file_type_magnetometer">Magnetometer</string>
+    <string name="rename_file_type_barometer">Barometer</string>
+    <string name="rename_file_type_gps">GPS</string>
+    <string name="rename_file_type_battery_level">Battery level</string>
+    <string name="rename_file_type_battery_temperature">Battery temperature</string>
+    <string name="rename_file_type_configuration">Recording configuration</string>
+    <string name="rename_file_type_csv">CSV file</string>
     <string name="files_open_folder">Open recording folder</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
@@ -187,6 +199,9 @@
     <string name="error_session_not_found">Recording not found in database. ID: %1$d</string>
     <string name="error_file_exists">A file with this name already exists in this folder.</string>
     <string name="error_rename_failed">Unable to rename the file in storage.</string>
+    <string name="error_rename_rollback_failed">Renaming failed and the files could not be fully restored. Check the recording folder.</string>
+    <string name="error_invalid_filename">Enter a valid name without prohibited special characters. The complete file name must be no longer than 100 characters.</string>
+    <string name="error_no_session_files">There are no files available to rename.</string>
     <string name="default_session_name">coleta_sem_nome</string>
     <string name="settings_save_configurations">Save settings</string>
     <string name="settings_group_position_pressure">POSITIONING AND PRESSURE</string>
@@ -275,6 +290,7 @@
     <string name="error_media_protection_start">Camera and microphone were not started because the protection limit was reached.</string>
     <string name="error_recording_create_folder">Unable to create recording folder.</string>
     <string name="error_recording_create_files">Unable to create recording files.</string>
+    <string name="error_config_file_write">Unable to save the recording configuration file.</string>
     <string name="error_recording_database_start">Unable to save the recording to the database.</string>
     <string name="error_recording_audio">Unable to start audio recording.</string>
     <string name="error_recording_video">Unable to start video recording. Check the camera and free space.</string>
