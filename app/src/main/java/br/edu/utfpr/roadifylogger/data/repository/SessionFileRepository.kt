@@ -9,7 +9,12 @@ import br.edu.utfpr.roadifylogger.data.model.ColetaEntity
 import br.edu.utfpr.roadifylogger.data.model.ColetaSummary
 import br.edu.utfpr.roadifylogger.data.model.RecordingSession
 import br.edu.utfpr.roadifylogger.data.model.RoutePoint
+import br.edu.utfpr.roadifylogger.data.model.SessionFileRenameItem
+import br.edu.utfpr.roadifylogger.data.model.SessionFileRenameRequest
+import br.edu.utfpr.roadifylogger.data.model.SessionFileType
 import java.io.File
+import java.util.Locale
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.atan2
@@ -164,48 +169,231 @@ class SessionFileRepository(
         return raioTerraMetros * 2 * atan2(sqrt(a), sqrt(1 - a))
     }
 
-    suspend fun renameSession(databaseId: Long, newName: String) = withContext(Dispatchers.IO) {
-        val coleta = coletaDao.buscarPorId(databaseId) ?: return@withContext
+    suspend fun getSessionFilesForRename(databaseId: Long): List<SessionFileRenameItem> =
+        withContext(Dispatchers.IO) {
+            val coleta = coletaDao.buscarPorId(databaseId)
+                ?: throw IllegalArgumentException(
+                    context.getString(R.string.error_session_not_found, databaseId)
+                )
+            val folder = File(coleta.caminhoPastaGravacao)
+            folder.listFiles()
+                ?.filter {
+                    it.isFile && isRenameSupportedFile(it.name)
+                }
+                ?.sortedBy { it.name.lowercase(Locale.ROOT) }
+                ?.map { file ->
+                    describeFileForRename(
+                        file.name,
+                        isMainFile = file.name == coleta.nomeArquivoColeta,
+                    )
+                }
+                ?: emptyList()
+        }
 
-        val nomeSanitizado = sanitizarNomeArquivo(newName)
-        val pastaColeta = File(coleta.caminhoPastaGravacao)
-        val arquivoAntigo = File(pastaColeta, coleta.nomeArquivoColeta)
-        val arquivoNovo = File(pastaColeta, nomeSanitizado)
+    suspend fun renameSessionFiles(
+        databaseId: Long,
+        requests: List<SessionFileRenameRequest>,
+    ) = withContext(Dispatchers.IO) {
+        val coleta = coletaDao.buscarPorId(databaseId)
+            ?: throw IllegalArgumentException(
+                context.getString(R.string.error_session_not_found, databaseId)
+            )
+        val folder = File(coleta.caminhoPastaGravacao).canonicalFile
+        if (!folder.isDirectory) {
+            throw IllegalStateException(context.getString(R.string.error_rename_failed))
+        }
 
-        if (arquivoAntigo.name == arquivoNovo.name) return@withContext
+        val duplicateSource = requests
+            .groupingBy { it.originalName }
+            .eachCount()
+            .any { it.value > 1 }
+        if (duplicateSource) {
+            throw IllegalArgumentException(context.getString(R.string.error_invalid_filename))
+        }
 
-        if (arquivoNovo.exists()) {
+        data class RenameChange(val oldFile: File, val newFile: File, val tempFile: File)
+
+        val changes = requests.mapNotNull { request ->
+            if (File(request.originalName).name != request.originalName) {
+                throw IllegalArgumentException(context.getString(R.string.error_invalid_filename))
+            }
+            val oldFile = File(folder, request.originalName).canonicalFile
+            if (oldFile.parentFile != folder || !oldFile.isFile ||
+                !isRenameSupportedFile(oldFile.name)
+            ) {
+                throw IllegalStateException(context.getString(R.string.error_rename_failed))
+            }
+
+            val item = describeFileForRename(
+                oldFile.name,
+                isMainFile = oldFile.name == coleta.nomeArquivoColeta,
+            )
+            val newName = buildProtectedFileName(item, request.newBaseName)
+            val newFile = File(folder, newName)
+            if (oldFile.name == newName) null else RenameChange(
+                oldFile = oldFile,
+                newFile = newFile,
+                tempFile = File(folder, ".roadify-rename-${UUID.randomUUID()}.tmp"),
+            )
+        }
+
+        if (changes.isEmpty()) return@withContext
+
+        val changedSourceNames = changes.map { it.oldFile.name.lowercase(Locale.ROOT) }.toSet()
+        val targetNames = changes.map { it.newFile.name.lowercase(Locale.ROOT) }
+        if (targetNames.size != targetNames.toSet().size) {
+            throw IllegalArgumentException(context.getString(R.string.error_file_exists))
+        }
+        if (changes.any { change ->
+                change.newFile.exists() &&
+                    change.newFile.name.lowercase(Locale.ROOT) !in changedSourceNames
+            }
+        ) {
             throw IllegalArgumentException(context.getString(R.string.error_file_exists))
         }
 
-        if (arquivoAntigo.exists()) {
-            val renomeadoComSucesso = arquivoAntigo.renameTo(arquivoNovo)
-            if (!renomeadoComSucesso) {
-                throw IllegalStateException(context.getString(R.string.error_rename_failed))
+        val staged = mutableListOf<RenameChange>()
+
+        fun rollback(): Boolean {
+            var succeeded = true
+            staged.asReversed().forEach { change ->
+                if (change.newFile.exists() && !change.newFile.renameTo(change.tempFile)) {
+                    succeeded = false
+                }
             }
+            staged.asReversed().forEach { change ->
+                if (change.tempFile.exists() && !change.tempFile.renameTo(change.oldFile)) {
+                    succeeded = false
+                }
+            }
+            return succeeded
         }
 
-        coletaDao.atualizar(coleta.copy(nomeArquivoColeta = nomeSanitizado))
+        try {
+            changes.forEach { change ->
+                if (!change.oldFile.renameTo(change.tempFile)) {
+                    throw IllegalStateException(context.getString(R.string.error_rename_failed))
+                }
+                staged += change
+            }
+            staged.forEach { change ->
+                if (!change.tempFile.renameTo(change.newFile)) {
+                    throw IllegalStateException(context.getString(R.string.error_rename_failed))
+                }
+            }
+
+            val renamedMainFile = changes
+                .firstOrNull { it.oldFile.name == coleta.nomeArquivoColeta }
+                ?.newFile
+                ?.name
+            if (renamedMainFile != null) {
+                coletaDao.atualizar(coleta.copy(nomeArquivoColeta = renamedMainFile))
+            }
+        } catch (error: Exception) {
+            if (!rollback()) {
+                throw IllegalStateException(
+                    context.getString(R.string.error_rename_rollback_failed),
+                    error,
+                )
+            }
+            throw error
+        }
     }
 
-    private fun sanitizarNomeArquivo(nomeBruto: String): String {
-        var limpo = nomeBruto.trim()
+    private data class FileSuffixRule(
+        val suffix: String,
+        val type: SessionFileType,
+    )
 
-        if (limpo.endsWith(".csv", ignoreCase = true)) {
-            limpo = limpo.dropLast(4)
+    private fun describeFileForRename(
+        fileName: String,
+        isMainFile: Boolean = false,
+    ): SessionFileRenameItem {
+        val extensionIndex = fileName.lastIndexOf('.').takeIf { it > 0 }
+        val extension = extensionIndex?.let { fileName.substring(it) }.orEmpty()
+        val stem = extensionIndex?.let { fileName.substring(0, it) } ?: fileName
+        val isCsv = extension.equals(".csv", ignoreCase = true)
+        val isConfiguration = extension.equals(".json", ignoreCase = true)
+        val csvRule = if (isCsv) {
+            if (isMainFile) {
+                FileSuffixRule("_acc", SessionFileType.ACCELEROMETER)
+            } else {
+                CSV_SUFFIX_RULES.firstOrNull { stem.endsWith(it.suffix, ignoreCase = true) }
+            }
+        } else null
+        val protectedConfigurationSuffix = if (isConfiguration) "_config" else ""
+        val fileType = when {
+            csvRule != null -> csvRule.type
+            isConfiguration -> SessionFileType.CONFIGURATION
+            else -> SessionFileType.CSV
+        }
+        return SessionFileRenameItem(
+            originalName = fileName,
+            fileType = fileType,
+            editableBaseName = if (
+                csvRule != null && stem.endsWith(csvRule.suffix, ignoreCase = true)
+            ) {
+                stem.dropLast(csvRule.suffix.length)
+            } else if (isConfiguration && stem.endsWith("_config", ignoreCase = true)) {
+                stem.dropLast("_config".length)
+            } else if (isConfiguration && stem.equals("config", ignoreCase = true)) {
+                ""
+            } else {
+                stem
+            },
+            protectedSuffix = csvRule?.suffix ?: protectedConfigurationSuffix,
+            protectedExtension = when {
+                isCsv -> ".csv"
+                isConfiguration -> ".json"
+                else -> extension
+            },
+        )
+    }
+
+    private fun isRenameSupportedFile(fileName: String): Boolean =
+        fileName.endsWith(".csv", ignoreCase = true) ||
+            fileName.equals("config.json", ignoreCase = true) ||
+            fileName.endsWith("_config.json", ignoreCase = true)
+
+    private fun buildProtectedFileName(
+        item: SessionFileRenameItem,
+        requestedBaseName: String,
+    ): String {
+        var baseName = requestedBaseName.trim()
+        baseName = baseName.removeSuffixIgnoreCase(item.protectedExtension)
+        baseName = baseName.removeSuffixIgnoreCase(item.protectedSuffix).trimEnd()
+
+        if (baseName.isBlank() || baseName.all { it == '.' } ||
+            INVALID_FILE_NAME_CHARACTERS.containsMatchIn(baseName)
+        ) {
+            throw IllegalArgumentException(context.getString(R.string.error_invalid_filename))
         }
 
-        limpo = limpo.replace(Regex("[\\\\/:*?\"<>|\\x00-\\x1F]"), "_")
+        val result = "$baseName${item.protectedSuffix}${item.protectedExtension}"
+        if (result.length > 100) {
+            throw IllegalArgumentException(context.getString(R.string.error_invalid_filename))
+        }
+        return result
+    }
 
-        if (limpo.isBlank() || limpo.all { it == '.' }) {
-            limpo = context.getString(R.string.default_session_name)
+    private fun String.removeSuffixIgnoreCase(suffix: String): String =
+        if (suffix.isNotEmpty() && endsWith(suffix, ignoreCase = true)) {
+            dropLast(suffix.length)
+        } else {
+            this
         }
 
-        if (limpo.length > 100) {
-            limpo = limpo.take(100).trimEnd()
-        }
-
-        return "$limpo.csv"
+    private companion object {
+        val INVALID_FILE_NAME_CHARACTERS = Regex("[\\\\/:*?\"<>|\\x00-\\x1F]")
+        val CSV_SUFFIX_RULES = listOf(
+            FileSuffixRule("_bat_temp", SessionFileType.BATTERY_TEMPERATURE),
+            FileSuffixRule("_bat_level", SessionFileType.BATTERY_LEVEL),
+            FileSuffixRule("_acc", SessionFileType.ACCELEROMETER),
+            FileSuffixRule("_gyro", SessionFileType.GYROSCOPE),
+            FileSuffixRule("_mag", SessionFileType.MAGNETOMETER),
+            FileSuffixRule("_baro", SessionFileType.BAROMETER),
+            FileSuffixRule("_gps", SessionFileType.GPS),
+        )
     }
 
     fun parseRouteCoordinates(sessionDir: File, sampleRate: Int = 5): List<RoutePoint> {

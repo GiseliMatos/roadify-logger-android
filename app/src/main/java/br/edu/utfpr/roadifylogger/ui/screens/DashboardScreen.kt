@@ -237,6 +237,7 @@ fun DashboardScreen(
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (recording.isRecording) RoadifyRed else MaterialTheme.colorScheme.primary,
+                            contentColor = if (recording.isRecording) Color.White else MaterialTheme.colorScheme.onPrimary,
                         ),
                     ) {
                         Icon(if (recording.isRecording) Icons.Filled.Stop else Icons.Filled.PlayArrow, contentDescription = null)

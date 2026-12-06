@@ -51,6 +51,7 @@
     <string name="sensor_detail_recent_readings_body">A continuación se muestran las lecturas en tiempo real de este sensor.</string>
     <string name="sensor_detail_info_title">Información del sensor</string>
     <string name="sensor_detail_info_body">El fabricante del dispositivo proporcionó la siguiente información sobre este sensor. Toca para copiar.</string>
+    <string name="sensor_detail_info_copied">Información del sensor copiada.</string>
     <string name="sensor_detail_analysis_resources">Herramientas de análisis</string>
     <string name="sensor_detail_unavailable">Este sensor no está disponible en este dispositivo.</string>
     <string name="sensor_detail_waiting">Esperando lecturas del sensor…</string>
@@ -149,7 +150,7 @@
     <string name="action_delete_all">Eliminar todos los datos</string>
     <string name="unit_meters_per_second_2">m/s²</string>
     <string name="summary_title">Resumen de la grabación</string>
-    <string name="summary_rename_file">Renombrar archivo</string>
+    <string name="summary_rename_file">Renombrar archivos</string>
     <string name="summary_location_enabled">Ubicación activada</string>
     <string name="summary_location_disabled">Ubicación desactivada</string>
     <string name="summary_duration">Duración de la grabación</string>
@@ -178,6 +179,18 @@
     <string name="summary_inactive">Inactivo</string>
     <string name="rename_dialog_title">Renombrar grabación</string>
     <string name="rename_dialog_label">Nombre del archivo</string>
+    <string name="rename_files_dialog_title">Renombrar archivos de la grabación</string>
+    <string name="rename_files_dialog_body">Edita el nombre base de cada archivo. El sufijo del tipo y la extensión se conservan automáticamente.</string>
+    <string name="rename_files_loading">Cargando archivos…</string>
+    <string name="rename_file_type_accelerometer">Acelerómetro</string>
+    <string name="rename_file_type_gyroscope">Giroscopio</string>
+    <string name="rename_file_type_magnetometer">Magnetómetro</string>
+    <string name="rename_file_type_barometer">Barómetro</string>
+    <string name="rename_file_type_gps">GPS</string>
+    <string name="rename_file_type_battery_level">Nivel de batería</string>
+    <string name="rename_file_type_battery_temperature">Temperatura de batería</string>
+    <string name="rename_file_type_configuration">Configuración de la grabación</string>
+    <string name="rename_file_type_csv">Archivo CSV</string>
     <string name="files_open_folder">Abrir carpeta de la grabación</string>
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>
@@ -186,6 +199,9 @@
     <string name="error_session_not_found">Grabación no encontrada en la base de datos. ID: %1$d</string>
     <string name="error_file_exists">Ya existe un archivo con ese nombre en esta carpeta.</string>
     <string name="error_rename_failed">No se pudo renombrar el archivo en el almacenamiento.</string>
+    <string name="error_rename_rollback_failed">Falló el cambio de nombre y no se pudieron restaurar todos los archivos. Revisa la carpeta de la grabación.</string>
+    <string name="error_invalid_filename">Usa un nombre válido, sin caracteres especiales prohibidos. El nombre completo debe tener hasta 100 caracteres.</string>
+    <string name="error_no_session_files">No hay archivos disponibles para renombrar.</string>
     <string name="default_session_name">coleta_sem_nome</string>
     <string name="settings_save_configurations">Guardar configuración</string>
     <string name="settings_group_position_pressure">POSICIONAMIENTO Y PRESIÓN</string>
@@ -274,6 +290,7 @@
     <string name="error_media_protection_start">La cámara y el micrófono no se iniciaron porque se alcanzó el límite de protección.</string>
     <string name="error_recording_create_folder">No se pudo crear la carpeta de grabación.</string>
     <string name="error_recording_create_files">No se pudieron crear los archivos de grabación.</string>
+    <string name="error_config_file_write">No se pudo guardar el archivo de configuración de la grabación.</string>
     <string name="error_recording_database_start">No se pudo guardar la grabación en la base de datos.</string>
     <string name="error_recording_audio">No se pudo iniciar la grabación de audio.</string>
     <string name="error_recording_video">No se pudo iniciar la grabación de video. Comprueba la cámara y el espacio libre.</string>
@@ -313,6 +330,7 @@
     <string name="drive_no_signal">SIN SEÑAL</string>
     <string name="drive_gps">GPS</string>
     <string name="drive_position">Posición actual</string>
+    <string name="drive_recenter_map">Centrar en la ubicación actual</string>
     <string name="drive_enable_gps">Esperando GPS · Activar ubicación</string>
     <string name="drive_attribution">© OpenStreetMap contributors</string>
     <string name="unit_kmh">km/h</string>
@@ -325,6 +343,10 @@
     <string name="format_distance_km" formatted="false">%.1f km</string>
     <string name="app_settings_title">Aplicación</string>
     <string name="app_settings_theme">Tema</string>
+    <string name="app_settings_color">Color de la aplicación</string>
+    <string name="app_color_lilac">Lila</string>
+    <string name="app_color_green">Verde</string>
+    <string name="app_color_blue">Azul</string>
     <string name="app_settings_language">Idioma</string>
     <string name="app_settings_system">Usar el sistema</string>
     <string name="app_settings_light">Claro</string>

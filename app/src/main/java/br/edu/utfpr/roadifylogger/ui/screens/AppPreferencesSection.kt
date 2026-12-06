@@ -18,6 +18,7 @@ fun AppPreferencesSection() {
     val context = LocalContext.current
     val preferences = (context.applicationContext as? RoadifyLoggerApplication)?.container?.appearancePreferences ?: return
     val theme by preferences.theme.collectAsState()
+    val accentColor by preferences.accentColor.collectAsState()
     // Read configuration so the picker updates after changing language in Android settings too.
     val configuration = LocalConfiguration.current
     val language = remember(configuration) { AppCompatDelegate.getApplicationLocales().get(0)?.language ?: "" }
@@ -29,6 +30,10 @@ fun AppPreferencesSection() {
                     "light" to stringResource(R.string.app_settings_light),
                     "dark" to stringResource(R.string.app_settings_dark),
                     "oled" to stringResource(R.string.app_settings_oled)), preferences::setTheme)
+            PreferencePicker(stringResource(R.string.app_settings_color), accentColor,
+                listOf("lilac" to stringResource(R.string.app_color_lilac),
+                    "green" to stringResource(R.string.app_color_green),
+                    "blue" to stringResource(R.string.app_color_blue)), preferences::setAccentColor)
             PreferencePicker(stringResource(R.string.app_settings_language), language,
                 listOf("" to stringResource(R.string.app_settings_system),
                     "pt" to stringResource(R.string.app_language_portuguese),

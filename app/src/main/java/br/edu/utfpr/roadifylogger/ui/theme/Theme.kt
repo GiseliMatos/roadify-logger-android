@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -109,14 +110,59 @@ private val OledColorScheme = darkColorScheme(
     surfaceContainerHigh = Color(0xFF1A1A1A),
 )
 
+private data class AccentPalette(
+    val lightPrimary: Color,
+    val lightOnPrimary: Color,
+    val lightContainer: Color,
+    val lightOnContainer: Color,
+    val darkPrimary: Color,
+    val darkOnPrimary: Color,
+    val darkContainer: Color,
+    val darkOnContainer: Color,
+)
+
+private val AccentPalettes = mapOf(
+    "lilac" to AccentPalette(
+        lightPrimary = Purple40,
+        lightOnPrimary = Neutral99,
+        lightContainer = Purple90,
+        lightOnContainer = Purple10,
+        darkPrimary = Purple80,
+        darkOnPrimary = Purple30,
+        darkContainer = Purple30,
+        darkOnContainer = Purple90,
+    ),
+    "green" to AccentPalette(
+        lightPrimary = Color(0xFF386A20),
+        lightOnPrimary = Color.White,
+        lightContainer = Color(0xFFB7F397),
+        lightOnContainer = Color(0xFF0C2000),
+        darkPrimary = Color(0xFF9CD67A),
+        darkOnPrimary = Color(0xFF183800),
+        darkContainer = Color(0xFF254F0F),
+        darkOnContainer = Color(0xFFD8FFC1),
+    ),
+    "blue" to AccentPalette(
+        lightPrimary = Color(0xFF315DA8),
+        lightOnPrimary = Color.White,
+        lightContainer = Color(0xFFD9E2FF),
+        lightOnContainer = Color(0xFF001A41),
+        darkPrimary = Color(0xFFB0C6FF),
+        darkOnPrimary = Color(0xFF062F70),
+        darkContainer = Color(0xFF234578),
+        darkOnContainer = Color(0xFFD9E2FF),
+    ),
+)
+
 @Composable
 fun RoadifyLoggerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     oledTheme: Boolean = false,
+    accentColor: String = "lilac",
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
+    val baseColorScheme = when {
         oledTheme -> OledColorScheme
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
@@ -124,6 +170,17 @@ fun RoadifyLoggerTheme(
         }
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
+    }
+    val colorScheme: ColorScheme = if (oledTheme) {
+        OledColorScheme
+    } else {
+        val accent = AccentPalettes[accentColor] ?: AccentPalettes.getValue("lilac")
+        baseColorScheme.copy(
+            primary = if (darkTheme) accent.darkPrimary else accent.lightPrimary,
+            onPrimary = if (darkTheme) accent.darkOnPrimary else accent.lightOnPrimary,
+            primaryContainer = if (darkTheme) accent.darkContainer else accent.lightContainer,
+            onPrimaryContainer = if (darkTheme) accent.darkOnContainer else accent.lightOnContainer,
+        )
     }
 
     val view = LocalView.current

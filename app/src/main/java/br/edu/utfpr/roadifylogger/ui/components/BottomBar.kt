@@ -33,11 +33,11 @@ enum class BottomBarItem(
     @StringRes val labelRes: Int,
     val icon: ImageVector
 ) {
-    DASHBOARD(R.string.nav_drive_dashboard, Icons.Filled.Speed),
     CONFIGURACOES(
         R.string.nav_settings,
         Icons.Filled.Settings
     ),
+    DASHBOARD(R.string.nav_drive_dashboard, Icons.Filled.Speed),
     SENSORES(
         R.string.nav_dashboard,
         Icons.Filled.Sensors
